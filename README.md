@@ -6,6 +6,19 @@ Kagaz (कागज़, "paper") keeps digital copies of the papers a household 
 
 It runs on Cloudflare's free plan with one click, or as a single small container on a home server or any cloud.
 
+**Website and docs:** [kagaz.bnap.dev](https://kagaz.bnap.dev)
+
+> **Status:** early (v0.x). Kagaz has not had an independent security review yet. Read [SECURITY.md](SECURITY.md) to decide whether it fits your needs.
+
+<p>
+  <img src="docs/images/library-desktop.png" alt="Documents screen with search, people filters, expiry reminders and ID cards grouped by person" width="64%" />
+  <img src="docs/images/library-mobile.png" alt="The same screen on a phone" width="22%" />
+</p>
+<p>
+  <img src="docs/images/print-desktop.png" alt="Print tray combining an Aadhaar at ID card size and an electricity bill into one job" width="52%" />
+  <img src="docs/images/unlock.png" alt="Unlock dialog for a password-protected e-Aadhaar PDF" width="34%" />
+</p>
+
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/bnap00/kagaz)
 
 > The button works for everyone only while this repository is public. See [Deploy to Cloudflare](#deploy-to-cloudflare-free-plan) for what it sets up and the manual alternative.
@@ -25,6 +38,7 @@ It runs on Cloudflare's free plan with one click, or as a single small container
 - **Secure, but recoverable.** Files are encrypted at rest. A forgotten password is never the end: use a recovery code, ask an admin for a reset link, or have the server owner run one command.
 - **Portable backups.** One passphrase-encrypted `.kagaz` file holds everything. Restore it on any new server, or open it with a short script and no Kagaz at all.
 - **Activity log.** See who signed in, printed, downloaded or changed what.
+- **AI assistants (MCP).** A built-in [Model Context Protocol](https://modelcontextprotocol.io) server lets Claude and other MCP apps search documents, check expiry dates, read files and file new bills, with per-person read-only or read-and-add keys. See [AI assistants](#ai-assistants-mcp).
 
 ## Deploy to Cloudflare (free plan)
 
@@ -48,7 +62,7 @@ Run the Cloudflare version locally with `cp .dev.vars.example .dev.vars` (fill i
 ## Quick start (Docker)
 
 ```bash
-git clone <this repo> kagaz && cd kagaz
+git clone https://github.com/bnap00/kagaz && cd kagaz
 cp docker.env.example .env
 echo "MASTER_KEY=$(openssl rand -base64 32)" >> .env    # back this value up!
 docker compose up -d
@@ -77,6 +91,26 @@ Free tiers change, so check current limits. Step-by-step guides are in [docs/dep
 - The one thing you must not lose is `MASTER_KEY` **or** a recent backup plus its passphrase.
 
 Read [SECURITY.md](SECURITY.md) for the full model, including what Kagaz deliberately does *not* protect against.
+
+## AI assistants (MCP)
+
+Each person can create keys in **Settings › Account › AI assistants**. A key works as its owner (with their current role), is stored only as a hash, and can be revoked any time. Every call is in the activity log.
+
+```bash
+# Claude Code
+claude mcp add --transport http kagaz https://your-kagaz/api/mcp --header "Authorization: Bearer kgz_..."
+```
+
+Apps that only accept a URL (such as claude.ai custom connectors) can use `https://your-kagaz/api/mcp/k/kgz_...`; treat that URL as a secret.
+
+| Tool | Key | |
+|---|---|---|
+| `search_documents`, `get_document`, `expiring_documents`, `list_people`, `get_file` | read | Find documents, details, expiry, scans and PDFs. Numbers are masked unless asked for. |
+| `create_document`, `add_version` | read and add | File new documents and copies. Nothing can be deleted over MCP. |
+
+Remembered PDF passwords are never sent over MCP. Full guide: [kagaz.bnap.dev/docs/ai-assistants](https://kagaz.bnap.dev/docs/ai-assistants/).
+
+<img src="docs/images/mcp-connect.png" alt="Connect an assistant dialog" width="420" />
 
 ## Forgot a password?
 
@@ -125,6 +159,7 @@ npm run dev:worker   # the Cloudflare version locally (D1/R2 simulated)
 npm test             # end-to-end API tests
 npm run typecheck    # Node, Worker and web
 npm run build:node && npm start
+npm run site:build   # landing page + docs in site/ (deployed to kagaz.bnap.dev)
 ```
 
 Stack: [Hono](https://hono.dev) API that runs on both Node 22+ ([libSQL](https://github.com/tursodatabase/libsql-client-ts): SQLite/Turso, disk or S3) and Cloudflare Workers (D1, R2); React + Vite; [pdf-lib](https://pdf-lib.js.org) builds print jobs and [pdf.js](https://mozilla.github.io/pdf.js/) opens locked PDFs, both in the browser. See [CONTRIBUTING.md](CONTRIBUTING.md).

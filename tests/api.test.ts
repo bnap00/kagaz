@@ -230,3 +230,92 @@ test('login is rate limited and does not reveal which emails exist', async () =>
   assert.equal(last, 429);
   await cleanup(a.svc); // daily housekeeping (Node timer / Workers cron) runs cleanly
 });
+
+test('MCP: API keys, read tools, write tools, roles and revocation', async () => {
+  const a = await makeInstance();
+  await a.json('POST', '/api/setup', { familyName: 'Sharma family', name: 'Asha', email: 'asha@example.com', password: await P('asha@example.com', 'correct horse battery') });
+  const types = await a.json('GET', '/api/types');
+  const { id: dad } = await a.json('POST', '/api/people', { name: 'Ramesh', relation: 'Father' });
+  const { id: docId } = await a.json('POST', '/api/documents', { person_id: dad, type_id: types.find((t: any) => t.name === 'Passport').id, title: "Ramesh's Passport", number: 'Z1234567' });
+  await a.json('POST', `/api/documents/${docId}/versions`, form({ issued_on: '2017-01-10', expires_on: new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10) }, [['photo.png', png()]]));
+
+  const readKey = await a.json('POST', '/api/me/api-keys', { name: 'Claude (read)', access: 'read' });
+  const writeKey = await a.json('POST', '/api/me/api-keys', { name: 'Claude (write)', access: 'write' });
+  assert.match(readKey.key, /^kgz_/);
+  assert.equal(readKey.connectorUrl, `${readKey.endpoint}/k/${readKey.key}`);
+  const keys = await a.json('GET', '/api/me/api-keys');
+  assert.equal(keys.length, 2);
+  assert.ok(!JSON.stringify(keys).includes(readKey.key), 'keys are never listed again');
+
+  let rpcId = 0;
+  const mcp = async (key: string | null, method: string, params?: unknown, opts: { url?: string; origin?: string } = {}) => {
+    const headers: Record<string, string> = { 'content-type': 'application/json', accept: 'application/json, text/event-stream' };
+    if (key) headers.authorization = `Bearer ${key}`;
+    if (opts.origin) headers.origin = opts.origin;
+    return a.app.request(opts.url ?? 'http://localhost/api/mcp', { method: 'POST', headers, body: JSON.stringify({ jsonrpc: '2.0', id: ++rpcId, method, params }) });
+  };
+  const call = async (key: string, name: string, args: unknown = {}) => {
+    const res = await mcp(key, 'tools/call', { name, arguments: args });
+    assert.equal(res.status, 200);
+    return ((await res.json()) as any).result;
+  };
+
+  // Auth: no key, bad key, wrong origin; no cookies or CSRF header involved
+  assert.equal((await mcp(null, 'initialize')).status, 401);
+  assert.equal((await mcp('kgz_nope', 'initialize')).status, 401);
+  assert.equal((await mcp(readKey.key, 'initialize', {}, { origin: 'https://evil.example' })).status, 403);
+  assert.equal((await a.app.request('http://localhost/api/mcp', { method: 'GET', headers: { authorization: `Bearer ${readKey.key}` } })).status, 405);
+
+  const init = (await (await mcp(readKey.key, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } })).json()) as any;
+  assert.equal(init.result.protocolVersion, '2025-06-18');
+  assert.equal(init.result.serverInfo.name, 'kagaz');
+  const notif = await a.app.request('http://localhost/api/mcp', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${readKey.key}` }, body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) });
+  assert.equal(notif.status, 202);
+
+  // The key can also live in the URL, for apps that only take a URL
+  const viaUrl = (await (await mcp(null, 'tools/list', {}, { url: `http://localhost/api/mcp/k/${readKey.key}` })).json()) as any;
+  const readTools = viaUrl.result.tools.map((t: any) => t.name);
+  assert.deepEqual(readTools.sort(), ['expiring_documents', 'get_document', 'get_file', 'list_people', 'search_documents']);
+  const writeTools = ((await (await mcp(writeKey.key, 'tools/list')).json()) as any).result.tools.map((t: any) => t.name);
+  assert.ok(writeTools.includes('create_document') && writeTools.includes('add_version'));
+
+  // Read tools
+  const found = (await call(readKey.key, 'search_documents', { query: 'ramesh passport' })).structuredContent;
+  assert.equal(found.count, 1);
+  assert.match(found.documents[0].status, /expires in \d+ days/);
+  assert.match(found.documents[0].url, new RegExp(`#/doc/${docId}$`));
+  assert.equal((await call(readKey.key, 'search_documents', { query: 'electricity' })).structuredContent.count, 0);
+  assert.equal((await call(readKey.key, 'expiring_documents', { within_days: 60 })).structuredContent.count, 1);
+  const detail = (await call(readKey.key, 'get_document', { document_id: docId })).structuredContent;
+  assert.equal(detail.number, '••••4567', 'numbers are masked by default');
+  assert.equal((await call(readKey.key, 'get_document', { document_id: docId, include_number: true })).structuredContent.number, 'Z1234567');
+  const file = await call(readKey.key, 'get_file', { file_id: detail.versions[0].files[0].id });
+  assert.equal(file.content[1].type, 'image');
+  assert.equal(file.content[1].mimeType, 'image/png');
+  const denied = ((await (await mcp(readKey.key, 'tools/call', { name: 'create_document', arguments: { title: 'x', category: 'Other' } })).json()) as any);
+  assert.equal(denied.error.code, -32602, 'a read key cannot see write tools');
+
+  // Write tools: file this month's electricity bill, including a locked PDF with its password
+  const created = (await call(writeKey.key, 'create_document', { title: 'Electricity, MG Road home', category: 'electricity bill' })).structuredContent;
+  const added = (await call(writeKey.key, 'add_version', { document_id: created.id, period: '2026-11', pdf_password: 'BILL123', files: [{ name: 'bill.pdf', data: Buffer.from(await pdf(true)).toString('base64') }] })).structuredContent;
+  assert.ok(added.version_id);
+  assert.equal(added.note, undefined);
+  const bill = await a.json('GET', `/api/documents/${created.id}`);
+  assert.equal(bill.versions[0].period, '2026-11');
+  assert.equal(bill.versions[0].files[0].locked, true);
+  assert.equal(bill.versions[0].hasPdfPassword, true);
+  const badCategory = await call(writeKey.key, 'create_document', { title: 'x', category: 'Spaceship' });
+  assert.equal(badCategory.isError, true);
+  const badFile = await call(writeKey.key, 'add_version', { document_id: created.id, files: [{ data: Buffer.from('hello').toString('base64') }] });
+  assert.equal(badFile.isError, true);
+  assert.match(badFile.content[0].text, /JPEG, PNG and PDF/);
+
+  // Everything is in the activity log
+  const log = await a.json('GET', '/api/audit');
+  const actions = log.map((e: any) => e.action);
+  for (const x of ['api_key_created', 'mcp_search_documents', 'mcp_get_file', 'mcp_number_viewed', 'version_uploaded']) assert.ok(actions.includes(x), x);
+
+  // Revoked keys stop working immediately
+  await a.json('DELETE', `/api/me/api-keys/${writeKey.id}`);
+  assert.equal((await mcp(writeKey.key, 'tools/list')).status, 401);
+});

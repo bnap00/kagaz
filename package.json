@@ -1,8 +1,16 @@
 {
   "name": "kagaz",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Self-hosted family document vault: keep passports, ID cards and bills versioned, shared with family, encrypted at rest, and one tap away from the printer.",
   "license": "MIT",
+  "homepage": "https://kagaz.bnap.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bnap00/kagaz.git"
+  },
+  "bugs": {
+    "url": "https://github.com/bnap00/kagaz/issues"
+  },
   "type": "module",
   "private": true,
   "engines": {
@@ -19,10 +27,12 @@
     "start": "node dist/node/server/node/index.js",
     "cli": "node dist/node/server/node/cli.js",
     "typecheck": "tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.worker.json --noEmit && tsc -p tsconfig.web.json --noEmit",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test tests/*.test.ts",
+    "site:build": "node site/build-docs.mjs",
+    "site:deploy": "node site/build-docs.mjs && wrangler deploy -c site/wrangler.jsonc"
   },
   "dependencies": {
-    "@hono/node-server": "^1.19.0",
+    "@hono/node-server": "^2.1.11",
     "@libsql/client": "^0.15.0",
     "aws4fetch": "^1.0.20",
     "fflate": "^0.8.2",

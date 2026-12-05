@@ -12,6 +12,7 @@ Kagaz aims to be **secure by default without ever locking a family out of its ow
 | Cross-site attacks | HttpOnly, SameSite=Lax session cookies (Secure when `PUBLIC_URL` is https). Every state-changing request must carry a custom `X-Kagaz` header, which other sites can't send. Strict Content-Security-Policy, `X-Frame-Options`, `nosniff`, `no-referrer`. |
 | Malicious uploads | File type is detected from content, not name. Only JPEG, PNG and PDF are accepted and they're served with a fixed content type. |
 | A lost phone | **Settings › Account › Sign out everywhere**, or an admin can disable the account. Sessions last 30 days and extend while used. |
+| AI assistants (MCP) | Per-person API keys, stored as SHA-256 hashes, read-only or read-and-add (never delete). A key acts with its owner's current role and stops working when revoked or when the owner is disabled. Document numbers are masked unless explicitly requested; remembered PDF passwords are never returned. Cookies are ignored on `/api/mcp`, so it can't be used cross-site; requests with a foreign `Origin` are rejected; failed key attempts are rate limited; every call is audited. Keys embedded in a connector URL can leak through logs, so prefer the `Authorization` header. |
 | Leaking backups | Backups are built and encrypted in the browser with a passphrase you choose (PBKDF2-SHA256, 600k iterations, AES-256-GCM). The server never sees the passphrase. |
 
 ## Password-protected PDFs

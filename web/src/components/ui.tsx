@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Camera, CaretLeft, Check, Copy, ClockCounterClockwise, DownloadSimple, Eye, File, FileText, FolderSimple, GearSix,
-  IdentificationCard, LinkSimple, LockSimple, LockSimpleOpen, MagnifyingGlass, Minus, PencilSimple, Plus, Printer,
-  ShieldCheck, Trash, UploadSimple, User, WarningCircle, X,
+  IdentificationCard, Key, LinkSimple, LockSimple, LockSimpleOpen, MagnifyingGlass, Minus, PencilSimple, Plus, Printer,
+  Robot, ShieldCheck, Trash, UploadSimple, User, WarningCircle, X,
 } from '@phosphor-icons/react';
 
 // ---- Toasts -------------------------------------------------------------------------
@@ -145,6 +145,8 @@ const ICONS = {
   folder: FolderSimple,
   minus: Minus,
   copy: Copy,
+  key: Key,
+  robot: Robot,
 } as const;
 
 export type IconName = keyof typeof ICONS;

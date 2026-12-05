@@ -6,6 +6,7 @@ import { HttpError, type AppEnv, type Services } from './context.js';
 import { authRoutes } from './routes/auth.js';
 import { adminRoutes } from './routes/admin.js';
 import { libraryRoutes } from './routes/library.js';
+import { apiKeyRoutes, mcpRoutes } from './mcp.js';
 
 /** Same Content-Security-Policy everywhere (also written to web/public/_headers for Cloudflare static assets). */
 export const securityHeaders = secureHeaders({
@@ -35,7 +36,7 @@ function sizeLimits(maxUploadBytes: number): MiddlewareHandler<AppEnv> {
   return (c, next) => {
     const p = c.req.path;
     if (p === '/api/setup/restore/finish') return manifest(c, next);
-    if (/\/(versions|files|restore\/file)$/.test(p)) return uploads(c, next);
+    if (/\/(versions|files|restore\/file)$/.test(p) || p.startsWith('/api/mcp')) return uploads(c, next);
     return json(c, next);
   };
 }
@@ -55,6 +56,8 @@ export function createApi(getServices: (env: unknown) => Services | Promise<Serv
   api.route('/', authRoutes);
   api.route('/', adminRoutes);
   api.route('/', libraryRoutes);
+  api.route('/', apiKeyRoutes);
+  api.route('/mcp', mcpRoutes);
   api.get('/health', (c) => c.json({ ok: true }));
   api.notFound((c) => c.json({ error: 'Not found' }, 404));
   api.onError((err, c) => {
@@ -64,5 +67,7 @@ export function createApi(getServices: (env: unknown) => Services | Promise<Serv
   });
   const app = new Hono<AppEnv>();
   app.route('/api', api);
+  // Unknown API paths get a JSON 404 instead of falling through to the web app.
+  app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404));
   return app;
 }

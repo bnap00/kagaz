@@ -103,6 +103,8 @@ function Account() {
         <button className="btn" onClick={() => setRegen(true)}><Icon name="shield" /> Make new codes</button>
       </section>
 
+      <AiAssistants />
+
       <section className="panel">
         <div className="panel-head"><h2>Devices</h2></div>
         <p className="muted" style={{ marginBottom: 14 }}>Lost a phone? Sign out everywhere, then sign back in on the devices you still have.</p>
@@ -123,6 +125,114 @@ function Account() {
         </Overlay>
       )}
     </>
+  );
+}
+
+// ---- AI assistants (MCP) -------------------------------------------------------------------
+
+type ApiKey = { id: string; name: string; access: 'read' | 'write'; created_at: number; last_used_at: number | null };
+type NewKey = { key: string; endpoint: string; connectorUrl: string; name: string; access: 'read' | 'write' };
+
+function AiAssistants() {
+  const cat = useCatalog();
+  const keys = useLoad(() => api<ApiKey[]>('/me/api-keys'));
+  const [creating, setCreating] = useState(false);
+  const [form, setForm] = useState<{ name: string; access: 'read' | 'write' }>({ name: 'Claude', access: 'read' });
+  const [created, setCreated] = useState<NewKey | null>(null);
+  const canWrite = cat.user.role !== 'viewer';
+  const [create, busy] = useAction(async () => {
+    const res = await api('/me/api-keys', { method: 'POST', body: form });
+    setCreated({ ...res, name: form.name, access: form.access });
+    keys.reload();
+  });
+  const [revoke] = useAction(async (k: ApiKey) => {
+    if (!confirm(`Revoke “${k.name}”? Assistants using it lose access right away.`)) return;
+    await api(`/me/api-keys/${k.id}`, { method: 'DELETE' });
+    toast('Key revoked');
+    keys.reload();
+  });
+  const close = () => (setCreating(false), setCreated(null), setForm({ name: 'Claude', access: 'read' }));
+
+  return (
+    <section className="panel">
+      <div className="panel-head"><h2>AI assistants</h2></div>
+      <p className="muted" style={{ marginBottom: 14 }}>
+        Let Claude or another assistant that supports MCP find your documents, check what’s expiring and{canWrite ? ' file new copies' : ' read files'}. Each key works as you, and everything it does shows in the activity log.
+      </p>
+      {keys.data && keys.data.length > 0 && (
+        <div className="list" style={{ marginBottom: 14 }}>
+          {keys.data.map((k) => (
+            <div className="list-row" key={k.id}>
+              <div className="who">
+                <strong>{k.name}</strong>
+                <span className="fine">{k.access === 'write' ? 'Read and add documents' : 'Read only'} · {k.last_used_at ? `last used ${formatTime(k.last_used_at)}` : 'never used'}</span>
+              </div>
+              <button className="btn" onClick={() => revoke(k)}>Revoke</button>
+            </div>
+          ))}
+        </div>
+      )}
+      <button className="btn" onClick={() => setCreating(true)}><Icon name="key" /> Connect an assistant</button>
+
+      {creating && (
+        <Overlay title={created ? 'Connect your assistant' : 'Connect an assistant'} onClose={close} wide={!!created}>
+          {created ? (
+            <KeyInstructions k={created} onDone={close} />
+          ) : (
+            <form className="stack" onSubmit={(e) => (e.preventDefault(), create())}>
+              <Field label="Name" hint="So you can tell your keys apart, e.g. “Claude on my laptop”.">
+                <input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={60} required autoFocus />
+              </Field>
+              <div className="choice" role="radiogroup" aria-label="What the assistant may do">
+                <label className={`choice-item ${form.access === 'read' ? 'on' : ''}`}>
+                  <input type="radio" name="access" checked={form.access === 'read'} onChange={() => setForm({ ...form, access: 'read' })} />
+                  <span><strong>Read only</strong><span className="fine">Search, see details and expiry dates, open files.</span></span>
+                </label>
+                {canWrite && (
+                  <label className={`choice-item ${form.access === 'write' ? 'on' : ''}`}>
+                    <input type="radio" name="access" checked={form.access === 'write'} onChange={() => setForm({ ...form, access: 'write' })} />
+                    <span><strong>Read and add documents</strong><span className="fine">Also create documents and upload new copies, e.g. a bill from your email. It can’t delete anything.</span></span>
+                  </label>
+                )}
+              </div>
+              <div className="row end"><button className="btn primary" disabled={busy}>Create key</button></div>
+            </form>
+          )}
+        </Overlay>
+      )}
+    </section>
+  );
+}
+
+function KeyInstructions({ k, onDone }: { k: NewKey; onDone: () => void }) {
+  const claudeCode = `claude mcp add --transport http kagaz ${k.endpoint} --header "Authorization: Bearer ${k.key}"`;
+  const json = JSON.stringify({ mcpServers: { kagaz: { type: 'http', url: k.endpoint, headers: { Authorization: `Bearer ${k.key}` } } } }, null, 2);
+  const Snippet = ({ label, text, hint }: { label: string; text: string; hint?: string }) => (
+    <div className="stack" style={{ gap: 6 }}>
+      <div className="row between"><strong>{label}</strong><button type="button" className="btn" onClick={() => copyText(text)}><Icon name="copy" /> Copy</button></div>
+      {hint && <p className="fine">{hint}</p>}
+      <pre className="snippet">{text}</pre>
+    </div>
+  );
+  return (
+    <div className="stack">
+      <div className="callout warn">
+        <Icon name="key" size={22} />
+        <div>
+          <strong>Copy this now. It won’t be shown again.</strong>
+          <p>Anyone with this key can {k.access === 'write' ? 'read and add' : 'read'} your family’s documents. Keep it like a password; revoke it here if it leaks.</p>
+        </div>
+      </div>
+      <Snippet label="Key" text={k.key} />
+      <Snippet label="Claude Code" text={claudeCode} hint="Run this in a terminal." />
+      <Snippet label="Claude Desktop, Cursor and other apps" text={json} hint="Add this to the app’s MCP settings (its mcp.json or config file)." />
+      <Snippet
+        label="Apps that only ask for a URL (e.g. a claude.ai custom connector)"
+        text={k.connectorUrl}
+        hint="The key is part of this address, so treat the whole URL as a secret."
+      />
+      <div className="row end"><button className="btn primary" onClick={onDone}>Done</button></div>
+    </div>
   );
 }
 

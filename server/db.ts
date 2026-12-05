@@ -126,6 +126,19 @@ const MIGRATIONS: string[] = [
     reset_at INTEGER NOT NULL
   )
   `,
+  // 2: API keys for AI assistants (MCP). Only a SHA-256 of each key is stored.
+  `
+  CREATE TABLE api_keys (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    key_hash TEXT NOT NULL UNIQUE,
+    access TEXT NOT NULL CHECK (access IN ('read', 'write')),
+    created_at INTEGER NOT NULL,
+    last_used_at INTEGER
+  );
+  CREATE INDEX api_keys_user ON api_keys(user_id)
+  `,
 ];
 
 const statements = (block: string) => block.split(';').map((s) => s.trim()).filter(Boolean);

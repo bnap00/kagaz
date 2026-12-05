@@ -55,6 +55,7 @@ adminRoutes.delete('/users/:id', async (c) => {
   await c.get('svc').db.batch([
     { sql: 'DELETE FROM sessions WHERE user_id = ?', args: [id] },
     { sql: 'DELETE FROM recovery_codes WHERE user_id = ?', args: [id] },
+    { sql: 'DELETE FROM api_keys WHERE user_id = ?', args: [id] },
     { sql: 'DELETE FROM users WHERE id = ?', args: [id] },
   ]);
   await audit(c, 'user_removed', id);

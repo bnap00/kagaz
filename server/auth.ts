@@ -5,7 +5,7 @@ import { HttpError, newId, now, type AppEnv, type Role, type Services, type User
 
 export const SESSION_COOKIE = 'kagaz_session';
 const SESSION_TTL = 30 * 24 * 3600 * 1000;
-const ROLE_RANK: Record<Role, number> = { viewer: 0, editor: 1, admin: 2 };
+export const ROLE_RANK: Record<Role, number> = { viewer: 0, editor: 1, admin: 2 };
 
 export function clientIp(c: Context): string {
   return (
@@ -74,6 +74,8 @@ export const loadUser: MiddlewareHandler<AppEnv> = async (c, next) => {
  * fetches with custom headers need a CORS preflight that we never approve.
  */
 export const csrfGuard: MiddlewareHandler<AppEnv> = async (c, next) => {
+  // The MCP endpoint authenticates with API keys only (never cookies), so cross-site requests can't ride on a session.
+  if (c.req.path.startsWith('/api/mcp')) return next();
   if (!['GET', 'HEAD', 'OPTIONS'].includes(c.req.method) && c.req.header('x-kagaz') !== '1') throw new HttpError(403, 'Missing X-Kagaz header');
   await next();
 };

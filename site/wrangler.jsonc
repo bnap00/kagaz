@@ -1,0 +1,14 @@
+{
+  // kagaz.bnap.dev: the static landing page and docs (not the app).
+  // Build docs: node site/build-docs.mjs    Deploy: npx wrangler deploy -c site/wrangler.jsonc
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "kagaz-site",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "routes": [{ "pattern": "kagaz.bnap.dev", "custom_domain": true }],
+  "workers_dev": false
+}

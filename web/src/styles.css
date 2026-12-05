@@ -362,7 +362,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .list { display: grid; }
 .list-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; flex-wrap: wrap; }
 .list-row + .list-row { border-top: 1px solid var(--line); }
-.list-row .who { min-width: 0; }
+.list-row .who { min-width: 180px; flex: 1 1 0; }
 .list-row .who strong { display: block; }
 .list-row select { width: auto; height: 34px; }
 .log { font-size: 13.5px; }
@@ -380,6 +380,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .linklike { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font-weight: 540; text-decoration: underline; text-underline-offset: 3px; }
 .divider { display: flex; align-items: center; gap: 12px; color: var(--text-3); font-size: 13px; margin: 28px 0 18px; }
 .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+
+/* ---- API key snippets ---------------------------------------------------------- */
+.snippet { margin: 0; padding: 12px 14px; border-radius: var(--r-control); background: var(--surface-2); border: 1px solid var(--line); font: 13px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); max-height: 220px; overflow: auto; }
 
 /* ---- Recovery codes ------------------------------------------------------------- */
 .recovery { display: grid; gap: 16px; }

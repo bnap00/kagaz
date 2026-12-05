@@ -1,0 +1,58 @@
+<!-- title: Printing and locked PDFs -->
+<!-- description: Print ID cards at real size, combine documents into one job, print from phones and computers to USB or network printers, and handle password-protected PDFs like e-Aadhaar. -->
+<h1>Printing and locked PDFs</h1>
+<p class="lead">Kagaz builds one PDF for everything you want to print and hands it to your device's normal print system. Any printer your phone or computer can already use will work.</p>
+
+<h2 id="print-one">Print one document</h2>
+<p>Open the document and press <strong>Print</strong>. The current copy prints with its category's default layout.</p>
+
+<h2 id="tray">The print tray</h2>
+<p>To print several documents at once, press the printer button on any document (or <strong>Add to tray</strong> inside it), then open <strong>Print</strong>. For each item choose:</p>
+<ul>
+  <li><strong>ID card size:</strong> front and back at the real card size of 85.6 × 54 mm on one A4 sheet, like a photocopy. Only images shaped like a card are shrunk; full-page scans, like an e-Aadhaar letter, stay full size.</li>
+  <li><strong>Full page:</strong> photos fitted to A4, and PDFs printed as they are.</li>
+  <li><strong>Copies:</strong> how many of each.</li>
+</ul>
+<p>Press <strong>Print</strong> to print everything as one job, or <strong>Save PDF</strong> to take it to a print shop. The tray stays on your device until you clear it.</p>
+<figure>
+  <img src="/assets/img/print-desktop.webp" width="2560" height="1800" alt="The print tray with an Aadhaar at ID card size, two copies, and an electricity bill at full page." loading="lazy" />
+</figure>
+
+<h2 id="devices">From a phone, PC or Mac</h2>
+<table>
+  <thead><tr><th>Device</th><th>What happens</th></tr></thead>
+  <tbody>
+    <tr><td>Windows, Mac, Linux</td><td>The system print dialog opens directly, with your USB and network printers.</td></tr>
+    <tr><td>iPhone, iPad</td><td>The PDF opens. Tap <strong>Share › Print</strong> and choose an AirPrint printer.</td></tr>
+    <tr><td>Android</td><td>The PDF opens. Tap the menu, then <strong>Print</strong>. Wi-Fi printers on your network show up through Android's print service.</td></tr>
+  </tbody>
+</table>
+<div class="callout"><svg class="icon"><use href="/assets/icons.svg#info" /></svg><p>For ID cards at real size, choose <strong>Actual size</strong> or <strong>100%</strong> in the print dialog, not "Fit to page".</p></div>
+<p><strong>USB-only printer?</strong> Print from the computer it is plugged into, or share the printer on your network from that computer (Windows printer sharing, or macOS <strong>Printers &amp; Scanners › Share this printer</strong>) so phones can reach it.</p>
+
+<h2 id="locked-pdfs">Password-protected PDFs</h2>
+<p>Many official PDFs in India arrive locked with a password. Kagaz asks for it once, checks it in your browser, and then gives you two ways to make the document print quickly.</p>
+<figure class="narrow">
+  <img src="/assets/img/unlock.webp" width="960" height="1210" alt="Unlock PDF dialog with the password field and two choices." loading="lazy" style="max-width: 420px" />
+</figure>
+<table>
+  <thead><tr><th>Choice</th><th>What is stored</th><th>Printing</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Save an unlocked copy</strong> (default)</td><td>Printable pages at about 200 dpi. Optionally the original locked PDF and its password too.</td><td>Instant, like any photo.</td></tr>
+    <tr><td><strong>Keep it locked, remember the password</strong></td><td>The original PDF exactly as downloaded, plus its password, encrypted.</td><td>Kagaz opens the PDF with the saved password while building the print job. No typing.</td></tr>
+  </tbody>
+</table>
+<p>Pick <strong>unlocked copy</strong> when you mostly print it. Pick <strong>keep locked</strong> when an office asks for the original, digitally signed file and you still want one-tap printing.</p>
+<p>Already uploaded a locked PDF? Open the document and press <strong>Unlock to print</strong>; the same choices appear. Anyone in the family can reveal a remembered password with <strong>Show PDF password</strong>, and every reveal is logged.</p>
+
+<h3 id="passwords">Usual password formats</h3>
+<table>
+  <thead><tr><th>Document</th><th>Password</th></tr></thead>
+  <tbody>
+    <tr><td>e-Aadhaar (UIDAI)</td><td>First 4 letters of the name in capitals and the year of birth, e.g. <code>RAME1961</code></td></tr>
+    <tr><td>e-PAN (NSDL, UTIITSL)</td><td>Date of birth as <code>DDMMYYYY</code></td></tr>
+    <tr><td>Bank and card statements</td><td>Varies, often part of the name and date of birth, or the customer ID. Check the bank's email.</td></tr>
+    <tr><td>Utility bills</td><td>Sometimes the consumer or account number</td></tr>
+  </tbody>
+</table>
+<p>The PDF is opened and rendered on your device, never on the server. The server receives the printable pages (or the original file), and the password only if you chose to remember it.</p>

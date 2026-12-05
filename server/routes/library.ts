@@ -7,7 +7,7 @@ import { compareVersionsDesc, deleteFiles, readFileBytes, storeFile, type FileRo
 export const libraryRoutes = new Hono<AppEnv>();
 
 const DATE = /^\d{4}-\d{2}(-\d{2})?$/;
-function date(value: unknown, field: string): string | null {
+export function date(value: unknown, field: string): string | null {
   const v = str(value, field, { max: 10 });
   if (v && !DATE.test(v)) throw new HttpError(400, `${field} must look like 2026-12 or 2026-12-31`);
   return v;
@@ -258,11 +258,26 @@ libraryRoutes.post('/documents/:id/versions', async (c) => {
   const user = requireUser(c, 'editor');
   const svc = c.get('svc');
   const docId = c.req.param('id');
-  if (!(await svc.db.get('SELECT id FROM documents WHERE id = ?', [docId]))) throw new HttpError(404, 'Document not found');
   const body = await c.req.parseBody({ all: true });
   const files = collectFiles(body.files);
-  if (files.length === 0) throw new HttpError(400, 'Add at least one file');
   const labels = parseLabels(body.labels);
+  const uploads = await Promise.all(files.map(async (f, i) => ({ bytes: new Uint8Array(await f.arrayBuffer()), name: f.name, label: labels[i] })));
+  const versionId = await insertVersion(svc, user.id, docId, body, uploads);
+  await audit(c, 'version_uploaded', docId, `${files.length} file(s)`);
+  return c.json({ id: versionId });
+});
+
+/** Creates a version with its files (web uploads and the MCP add_version tool share this). */
+export async function insertVersion(
+  svc: Services,
+  userId: string,
+  docId: string,
+  fields: Record<string, unknown>,
+  files: { bytes: Uint8Array; name?: string | null; label?: string | null }[],
+): Promise<string> {
+  if (!(await svc.db.get('SELECT id FROM documents WHERE id = ?', [docId]))) throw new HttpError(404, 'Document not found');
+  if (files.length === 0) throw new HttpError(400, 'Add at least one file');
+  if (files.length > 20) throw new HttpError(400, 'At most 20 files per upload');
   const versionId = newId();
   await svc.db.run(
     `INSERT INTO versions (id, document_id, issued_on, expires_on, period, notes_enc, pdf_password_enc, created_by, created_at)
@@ -270,27 +285,24 @@ libraryRoutes.post('/documents/:id/versions', async (c) => {
     [
       versionId,
       docId,
-      date(body.issued_on, 'Issue date'),
-      date(body.expires_on, 'Expiry date'),
-      date(body.period, 'Period'),
-      await svc.vault.encryptField(str(body.notes, 'Notes', { max: 2000 })),
-      await svc.vault.encryptField(str(body.pdf_password, 'PDF password', { max: 100 })),
-      user.id,
+      date(fields.issued_on, 'Issue date'),
+      date(fields.expires_on, 'Expiry date'),
+      date(fields.period, 'Period'),
+      await svc.vault.encryptField(str(fields.notes, 'Notes', { max: 2000 })),
+      await svc.vault.encryptField(str(fields.pdf_password, 'PDF password', { max: 100 })),
+      userId,
       now(),
     ],
   );
   try {
-    for (const [i, f] of files.entries()) {
-      await storeFile(svc, versionId, i, { bytes: new Uint8Array(await f.arrayBuffer()), name: f.name, label: labels[i] });
-    }
+    for (const [i, f] of files.entries()) await storeFile(svc, versionId, i, f);
   } catch (e) {
     await deleteVersion(svc, versionId);
     throw e;
   }
   await svc.db.run('UPDATE documents SET updated_at = ? WHERE id = ?', [now(), docId]);
-  await audit(c, 'version_uploaded', docId, `${files.length} file(s)`);
-  return c.json({ id: versionId });
-});
+  return versionId;
+}
 
 libraryRoutes.patch('/versions/:id', async (c) => {
   requireUser(c, 'editor');
@@ -397,7 +409,7 @@ libraryRoutes.post('/print/log', async (c) => {
 
 // ---- helpers ---------------------------------------------------------------------------------
 
-function group<T extends Row>(rows: T[], key: string) {
+export function group<T extends Row>(rows: T[], key: string) {
   const m = new Map<string, T[]>();
   for (const r of rows) {
     const list = m.get(r[key]) ?? [];
@@ -424,7 +436,7 @@ function parseLabels(value: unknown): (string | null)[] {
   }
 }
 
-async function deleteVersion(svc: Services, versionId: string) {
+export async function deleteVersion(svc: Services, versionId: string) {
   const files = await svc.db.all('SELECT * FROM files WHERE version_id = ?', [versionId]);
   await deleteFiles(svc, files);
   await svc.db.run('DELETE FROM versions WHERE id = ?', [versionId]);

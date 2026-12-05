@@ -1,0 +1,39 @@
+<!-- title: Security -->
+<!-- description: How Kagaz protects family documents, the trade-offs it makes so passwords stay recoverable, and how to report a vulnerability. -->
+<h1>Security</h1>
+<p class="lead">Kagaz aims to be secure by default without ever locking a family out of its own documents. These are the design choices and the trade-offs that come with them.</p>
+
+<div class="callout"><svg class="icon"><use href="/assets/icons.svg#info" /></svg><p>Kagaz is version 0.x and has not had an independent security audit. The full model is in <a href="https://github.com/bnap00/kagaz/blob/main/SECURITY.md">SECURITY.md</a>.</p></div>
+
+<h2 id="protected">What is protected</h2>
+<table>
+  <thead><tr><th>Threat</th><th>Protection</th></tr></thead>
+  <tbody>
+    <tr><td>Someone copies the storage bucket or the disk</td><td>Each file is encrypted with its own random 256-bit key (AES-256-GCM), and that key is encrypted with <code>MASTER_KEY</code>. Document numbers, notes and remembered PDF passwords are encrypted too.</td></tr>
+    <tr><td>Someone copies the database</td><td>Passwords are stretched in the browser (PBKDF2-SHA256, 600,000 iterations) and the server stores only a salted hash of the result, so every guess still costs the full stretch. Recovery codes, session, invite, reset and API keys are stored as SHA-256 hashes.</td></tr>
+    <tr><td>Password guessing</td><td>Sign-in, recovery and key checks are rate limited. Unknown emails get the same answer as wrong passwords. Failed sign-ins are logged.</td></tr>
+    <tr><td>Cross-site attacks</td><td>HttpOnly, SameSite session cookies, a required custom header on every change, a strict Content-Security-Policy, and no framing by other sites.</td></tr>
+    <tr><td>Malicious uploads</td><td>File types are detected from content. Only JPEG, PNG and PDF are accepted, and they are served with a fixed type.</td></tr>
+    <tr><td>A lost phone</td><td>Sign out everywhere, or an admin disables the account. Sessions last 30 days and extend while used.</td></tr>
+    <tr><td>Leaked backups</td><td>Backups are encrypted in the browser with your passphrase. The server never sees it.</td></tr>
+    <tr><td>AI assistants</td><td>Per-person keys with read or read-and-add access, masked numbers, no PDF passwords, no deletes, and every call logged. See <a href="/docs/ai-assistants/#privacy">AI assistants</a>.</td></tr>
+  </tbody>
+</table>
+
+<h2 id="tradeoffs">What Kagaz deliberately does not do</h2>
+<ul>
+  <li><strong>It is not end-to-end encrypted.</strong> The server can decrypt files: it must, to share them with every family member and to allow password resets. Anyone with full control of the running server and its <code>MASTER_KEY</code> can read documents. If that worries you, host Kagaz on hardware you control.</li>
+  <li><strong>Admins can reset other members' passwords.</strong> Only make someone an admin if you would trust them with the physical file folder.</li>
+  <li><strong>Password strength is checked in the browser.</strong> The server only sees stretched passwords, so a modified app could set a weak password for its own account.</li>
+  <li><strong>There is no two-factor sign-in yet.</strong> It is on the roadmap.</li>
+</ul>
+
+<h2 id="keys">Keys and recovery</h2>
+<ul>
+  <li>Keep <code>MASTER_KEY</code> somewhere other than the server, such as a password manager or a printed sheet kept with your papers.</li>
+  <li>On Cloudflare, <code>MASTER_KEY</code> is a Worker secret and can't be viewed again after saving, so keep your own copy.</li>
+  <li>For local setups without <code>MASTER_KEY</code> set, Kagaz generates one at <code>DATA_DIR/master.key</code>. That protects against a leaked bucket, but not against someone who copies the whole data folder. Set the key from the environment for stronger separation.</li>
+</ul>
+
+<h2 id="reporting">Reporting a vulnerability</h2>
+<p>Please report security problems privately with a <a href="https://github.com/bnap00/kagaz/security/advisories/new">GitHub security advisory</a>, not in a public issue.</p>

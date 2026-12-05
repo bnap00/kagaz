@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Configuration · Kagaz docs</title>
+  <meta name="description" content="Every Kagaz setting: environment variables for Docker and Node, wrangler.jsonc on Cloudflare, storage options and server commands." />
+  <meta name="theme-color" content="#f3f4f6" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#101216" media="(prefers-color-scheme: dark)" />
+  <link rel="canonical" href="https://kagaz.bnap.dev/docs/configuration/" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
+  <meta property="og:title" content="Configuration · Kagaz docs" />
+  <meta property="og:description" content="Every Kagaz setting: environment variables for Docker and Node, wrangler.jsonc on Cloudflare, storage options and server commands." />
+  <meta property="og:image" content="https://kagaz.bnap.dev/assets/og.png" />
+  <link rel="stylesheet" href="/assets/site.css" />
+</head>
+<body class="docs-page">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav" id="nav">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/icon.svg" alt="" width="28" height="28" />Kagaz</a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="/#features">Features</a>
+        <a href="/#assistants">AI assistants</a>
+        <a href="/#hosting">Hosting</a>
+        <a href="/docs/" aria-current="page">Docs</a>
+      </nav>
+      <div class="nav-end">
+        <a class="gh-link" href="https://github.com/bnap00/kagaz"><svg class="icon"><use href="/assets/icons.svg#github-logo" /></svg><span>GitHub</span></a>
+        <button class="btn btn-ghost btn-sm icon-btn menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg class="icon"><use href="/assets/icons.svg#list" /></svg></button>
+      </div>
+    </div>
+  </header>
+  <div class="wrap docs">
+    <aside class="sidebar" aria-label="Documentation">
+      <h4>Documentation</h4>
+      <ul>
+          <li><a href="/docs/"><svg class="icon"><use href="/assets/icons.svg#rocket-launch" /></svg>Getting started</a></li>
+          <li><a href="/docs/install/"><svg class="icon"><use href="/assets/icons.svg#cloud" /></svg>Install and hosting</a></li>
+          <li><a href="/docs/configuration/" aria-current="page"><svg class="icon"><use href="/assets/icons.svg#gear-six" /></svg>Configuration</a></li>
+          <li><a href="/docs/using/"><svg class="icon"><use href="/assets/icons.svg#folder-simple" /></svg>Using Kagaz</a></li>
+          <li><a href="/docs/printing/"><svg class="icon"><use href="/assets/icons.svg#printer" /></svg>Printing and locked PDFs</a></li>
+          <li><a href="/docs/ai-assistants/"><svg class="icon"><use href="/assets/icons.svg#robot" /></svg>AI assistants (MCP)</a></li>
+          <li><a href="/docs/backups/"><svg class="icon"><use href="/assets/icons.svg#lifebuoy" /></svg>Backups and recovery</a></li>
+          <li><a href="/docs/security/"><svg class="icon"><use href="/assets/icons.svg#shield-check" /></svg>Security</a></li>
+      </ul>
+    </aside>
+    <main class="prose" id="main">
+      <details class="docs-menu">
+        <summary><svg class="icon"><use href="/assets/icons.svg#book-open-text" /></svg>Configuration</summary>
+        <ul>
+          <li><a href="/docs/">Getting started</a></li>
+          <li><a href="/docs/install/">Install and hosting</a></li>
+          <li><a href="/docs/configuration/" aria-current="page">Configuration</a></li>
+          <li><a href="/docs/using/">Using Kagaz</a></li>
+          <li><a href="/docs/printing/">Printing and locked PDFs</a></li>
+          <li><a href="/docs/ai-assistants/">AI assistants (MCP)</a></li>
+          <li><a href="/docs/backups/">Backups and recovery</a></li>
+          <li><a href="/docs/security/">Security</a></li>
+        </ul>
+      </details>
+<h1>Configuration</h1>
+<p class="lead">Docker and Node read environment variables (see <code>docker.env.example</code>). On Cloudflare, <code>MASTER_KEY</code> is a Worker secret and everything else lives in <code>wrangler.jsonc</code>.</p>
+
+<h2 id="variables">Environment variables</h2>
+<table>
+  <thead><tr><th>Variable</th><th>Default</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><code>MASTER_KEY</code></td><td>Generated into <code>DATA_DIR/master.key</code> for local setups</td><td>Encrypts every file and sensitive field. 32 bytes, base64 or hex. Required with a remote database or S3 storage.</td></tr>
+    <tr><td><code>PUBLIC_URL</code></td><td>The address of the request</td><td>Used in invite, reset and MCP links. An <code>https://</code> address also turns on secure cookies.</td></tr>
+    <tr><td><code>PORT</code></td><td><code>8080</code></td><td>Port the server listens on.</td></tr>
+    <tr><td><code>DATA_DIR</code></td><td><code>./data</code></td><td>Where the SQLite database, local files and generated key live.</td></tr>
+    <tr><td><code>MAX_UPLOAD_MB</code></td><td><code>25</code> (Cloudflare: <code>10</code>)</td><td>Largest single file accepted.</td></tr>
+    <tr><td><code>DATABASE_URL</code></td><td>SQLite file in <code>DATA_DIR</code></td><td>A <code>libsql://</code> URL to use Turso instead.</td></tr>
+    <tr><td><code>DATABASE_AUTH_TOKEN</code></td><td></td><td>Token for the Turso database.</td></tr>
+    <tr><td><code>STORAGE_DRIVER</code></td><td><code>fs</code></td><td><code>s3</code> to store files in an S3-compatible bucket.</td></tr>
+    <tr><td><code>S3_ENDPOINT</code></td><td></td><td>e.g. <code>https://&lt;account-id&gt;.r2.cloudflarestorage.com</code> or <code>https://s3.us-west-004.backblazeb2.com</code></td></tr>
+    <tr><td><code>S3_REGION</code></td><td></td><td><code>auto</code> for R2, the bucket's region for B2 or AWS.</td></tr>
+    <tr><td><code>S3_BUCKET</code></td><td></td><td>Bucket name.</td></tr>
+    <tr><td><code>S3_ACCESS_KEY_ID</code>, <code>S3_SECRET_ACCESS_KEY</code></td><td></td><td>A key limited to that bucket.</td></tr>
+    <tr><td><code>S3_PREFIX</code></td><td></td><td>Optional folder inside the bucket, e.g. <code>kagaz/</code>.</td></tr>
+  </tbody>
+</table>
+
+<h2 id="cloudflare">On Cloudflare</h2>
+<p>Change these in <code>wrangler.jsonc</code> and run <code>npm run deploy</code> again:</p>
+<ul>
+  <li><code>vars.MAX_UPLOAD_MB</code>: largest file in MB (default <code>10</code>).</li>
+  <li><code>vars.PUBLIC_URL</code>: add this when you use a custom domain.</li>
+  <li><code>d1_databases</code> and <code>r2_buckets</code>: names of the database and bucket.</li>
+  <li><code>triggers.crons</code>: when the daily cleanup runs.</li>
+</ul>
+<p>Rotate secrets with <code>npx wrangler secret put MASTER_KEY</code>. Changing the master key makes existing files unreadable, so only do this on an empty vault or right before restoring a backup.</p>
+
+<h2 id="storage">Where data lives</h2>
+<table>
+  <thead><tr><th>Setup</th><th>Records</th><th>Files</th></tr></thead>
+  <tbody>
+    <tr><td>Cloudflare</td><td>D1</td><td>R2</td></tr>
+    <tr><td>Docker (default)</td><td><code>data/kagaz.db</code></td><td><code>data/files/</code></td></tr>
+    <tr><td>Container host</td><td>Turso</td><td>R2, B2, MinIO or AWS S3</td></tr>
+  </tbody>
+</table>
+<p>Files are always encrypted before they are stored. Document numbers, notes and remembered PDF passwords are encrypted in the database too.</p>
+
+<h2 id="cli">Server commands</h2>
+<p>For Docker and Node setups. Inside the container, run them with <code>docker compose exec kagaz node dist/node/server/node/cli.js &lt;command&gt;</code>.</p>
+<table>
+  <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><code>reset-link &lt;email&gt;</code></td><td>Prints a one-time password reset link, valid for 24 hours.</td></tr>
+    <tr><td><code>make-admin &lt;email&gt;</code></td><td>Makes someone an admin, for example if the only admin has left.</td></tr>
+    <tr><td><code>users</code></td><td>Lists accounts.</td></tr>
+    <tr><td><code>gen-key</code></td><td>Prints a new random master key.</td></tr>
+  </tbody>
+</table>
+<p>On Cloudflare, an admin can make reset links from <strong>Settings › Members</strong> instead.</p>
+      <nav class="pager" aria-label="Previous and next">
+        <a class="prev" href="/docs/install/"><small>Previous</small><span>Install and hosting</span></a>
+        <a class="next" href="/docs/using/"><small>Next</small><span>Using Kagaz</span></a>
+      </nav>
+      <p class="edit-link"><a href="https://github.com/bnap00/kagaz/blob/main/site/docs/configuration.html">Edit this page on GitHub</a></p>
+    </main>
+    <nav class="toc" aria-label="On this page">
+      <h4>On this page</h4>
+      <ul>
+        <li><a href="#variables">Environment variables</a></li>
+        <li><a href="#cloudflare">On Cloudflare</a></li>
+        <li><a href="#storage">Where data lives</a></li>
+        <li><a href="#cli">Server commands</a></li>
+      </ul>
+    </nav>
+  </div>
+  <footer class="footer">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/icon.svg" alt="" width="24" height="24" />Kagaz</a>
+      <span>MIT licensed. Made for families who keep the paperwork.</span>
+      <nav aria-label="Footer"><a href="/docs/">Docs</a><a href="/docs/security/">Security</a><a href="https://github.com/bnap00/kagaz">GitHub</a></nav>
+    </div>
+  </footer>
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Backups and recovery · Kagaz docs</title>
+  <meta name="description" content="Encrypted backups, restoring on a new server, opening a backup without Kagaz, recovering forgotten passwords and moving servers." />
+  <meta name="theme-color" content="#f3f4f6" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#101216" media="(prefers-color-scheme: dark)" />
+  <link rel="canonical" href="https://kagaz.bnap.dev/docs/backups/" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
+  <meta property="og:title" content="Backups and recovery · Kagaz docs" />
+  <meta property="og:description" content="Encrypted backups, restoring on a new server, opening a backup without Kagaz, recovering forgotten passwords and moving servers." />
+  <meta property="og:image" content="https://kagaz.bnap.dev/assets/og.png" />
+  <link rel="stylesheet" href="/assets/site.css" />
+</head>
+<body class="docs-page">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav" id="nav">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/icon.svg" alt="" width="28" height="28" />Kagaz</a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="/#features">Features</a>
+        <a href="/#assistants">AI assistants</a>
+        <a href="/#hosting">Hosting</a>
+        <a href="/docs/" aria-current="page">Docs</a>
+      </nav>
+      <div class="nav-end">
+        <a class="gh-link" href="https://github.com/bnap00/kagaz"><svg class="icon"><use href="/assets/icons.svg#github-logo" /></svg><span>GitHub</span></a>
+        <button class="btn btn-ghost btn-sm icon-btn menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg class="icon"><use href="/assets/icons.svg#list" /></svg></button>
+      </div>
+    </div>
+  </header>
+  <div class="wrap docs">
+    <aside class="sidebar" aria-label="Documentation">
+      <h4>Documentation</h4>
+      <ul>
+          <li><a href="/docs/"><svg class="icon"><use href="/assets/icons.svg#rocket-launch" /></svg>Getting started</a></li>
+          <li><a href="/docs/install/"><svg class="icon"><use href="/assets/icons.svg#cloud" /></svg>Install and hosting</a></li>
+          <li><a href="/docs/configuration/"><svg class="icon"><use href="/assets/icons.svg#gear-six" /></svg>Configuration</a></li>
+          <li><a href="/docs/using/"><svg class="icon"><use href="/assets/icons.svg#folder-simple" /></svg>Using Kagaz</a></li>
+          <li><a href="/docs/printing/"><svg class="icon"><use href="/assets/icons.svg#printer" /></svg>Printing and locked PDFs</a></li>
+          <li><a href="/docs/ai-assistants/"><svg class="icon"><use href="/assets/icons.svg#robot" /></svg>AI assistants (MCP)</a></li>
+          <li><a href="/docs/backups/" aria-current="page"><svg class="icon"><use href="/assets/icons.svg#lifebuoy" /></svg>Backups and recovery</a></li>
+          <li><a href="/docs/security/"><svg class="icon"><use href="/assets/icons.svg#shield-check" /></svg>Security</a></li>
+      </ul>
+    </aside>
+    <main class="prose" id="main">
+      <details class="docs-menu">
+        <summary><svg class="icon"><use href="/assets/icons.svg#book-open-text" /></svg>Backups and recovery</summary>
+        <ul>
+          <li><a href="/docs/">Getting started</a></li>
+          <li><a href="/docs/install/">Install and hosting</a></li>
+          <li><a href="/docs/configuration/">Configuration</a></li>
+          <li><a href="/docs/using/">Using Kagaz</a></li>
+          <li><a href="/docs/printing/">Printing and locked PDFs</a></li>
+          <li><a href="/docs/ai-assistants/">AI assistants (MCP)</a></li>
+          <li><a href="/docs/backups/" aria-current="page">Backups and recovery</a></li>
+          <li><a href="/docs/security/">Security</a></li>
+        </ul>
+      </details>
+<h1>Backups and recovery</h1>
+<p class="lead">Kagaz is designed so that a family never loses its documents and nobody is ever locked out for good.</p>
+
+<h2 id="backup">Making a backup</h2>
+<ol class="steps">
+  <li>As an admin, open <strong>Settings › Backup</strong>.</li>
+  <li>Choose a passphrase of at least 12 characters and write it down. Without it, the backup can't be opened.</li>
+  <li>Press <strong>Download backup</strong>. You get one <code>.kagaz</code> file with every record and file.</li>
+</ol>
+<p>The backup is built and encrypted in your browser (PBKDF2 with 600,000 iterations, then AES-256-GCM), so the passphrase never leaves your device. Keep backups somewhere other than the server: a USB drive, another cloud account, or both. A monthly backup is a good habit.</p>
+<p>A backup does not depend on <code>MASTER_KEY</code>. With a recent backup and its passphrase you can rebuild everything even if the server and its key are gone.</p>
+
+<h2 id="restore">Restoring</h2>
+<ol class="steps">
+  <li>Start a fresh, empty Kagaz (any setup, any <code>MASTER_KEY</code>).</li>
+  <li>On its first screen choose <strong>Restore from a backup</strong>.</li>
+  <li>Pick the <code>.kagaz</code> file and enter its passphrase.</li>
+</ol>
+<p>Everyone keeps their passwords and recovery codes. Backups work across setups: back up from Docker and restore on Cloudflare, or the other way round.</p>
+
+<h2 id="offline">Opening a backup without Kagaz</h2>
+<p>If Kagaz itself is ever gone, the repository has a small script that needs only Node.js:</p>
+<pre><code>node scripts/decrypt-backup.mjs kagaz-backup-2026-12-05.kagaz backup.zip</code></pre>
+<p>The zip contains <code>manifest.json</code> (every record, decrypted) and <code>files/&lt;id&gt;</code> (each original file).</p>
+
+<h2 id="moving">Moving to another server</h2>
+<p>Download a backup on the old server, start the new one, and restore it. The new server can use a different <code>MASTER_KEY</code>. Then point your domain at the new server and update <code>PUBLIC_URL</code>.</p>
+
+<h2 id="forgot">Forgotten passwords</h2>
+<p>Passwords only protect sign-in. They don't encrypt documents, which is why they can always be reset safely. There are three ways back in:</p>
+<ol class="steps">
+  <li><strong>Recovery code.</strong> On the sign-in page, press <strong>Forgot password?</strong> and enter your email and one of your ten recovery codes. Each code works once. Make new ones any time in <strong>Settings › Account</strong>.</li>
+  <li><strong>Reset link from an admin.</strong> An admin opens <strong>Settings › Members</strong>, presses <strong>Reset password</strong> next to your name, and sends you the link. It works once and lasts 24 hours.</li>
+  <li><strong>Server command.</strong> Whoever runs a Docker or Node setup can create a reset link:
+<pre><code>docker compose exec kagaz node dist/node/server/node/cli.js reset-link someone@example.com</code></pre></li>
+</ol>
+<p>If the only admin is locked out on Docker or Node, <code>make-admin &lt;email&gt;</code> promotes another account. On Cloudflare, any other admin can send a reset link, which is a good reason to have two admins.</p>
+
+<h2 id="master-key">If you lose MASTER_KEY</h2>
+<p>The stored files can't be decrypted without it. Restore your latest backup on a new Kagaz with a new key. This is why both the key and backups should live somewhere other than the server.</p>
+      <nav class="pager" aria-label="Previous and next">
+        <a class="prev" href="/docs/ai-assistants/"><small>Previous</small><span>AI assistants (MCP)</span></a>
+        <a class="next" href="/docs/security/"><small>Next</small><span>Security</span></a>
+      </nav>
+      <p class="edit-link"><a href="https://github.com/bnap00/kagaz/blob/main/site/docs/backups.html">Edit this page on GitHub</a></p>
+    </main>
+    <nav class="toc" aria-label="On this page">
+      <h4>On this page</h4>
+      <ul>
+        <li><a href="#backup">Making a backup</a></li>
+        <li><a href="#restore">Restoring</a></li>
+        <li><a href="#offline">Opening a backup without Kagaz</a></li>
+        <li><a href="#moving">Moving to another server</a></li>
+        <li><a href="#forgot">Forgotten passwords</a></li>
+        <li><a href="#master-key">If you lose MASTER_KEY</a></li>
+      </ul>
+    </nav>
+  </div>
+  <footer class="footer">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/icon.svg" alt="" width="24" height="24" />Kagaz</a>
+      <span>MIT licensed. Made for families who keep the paperwork.</span>
+      <nav aria-label="Footer"><a href="/docs/">Docs</a><a href="/docs/security/">Security</a><a href="https://github.com/bnap00/kagaz">GitHub</a></nav>
+    </div>
+  </footer>
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>
