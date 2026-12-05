@@ -1,11 +1,15 @@
 import { api, apiBlob } from '../api';
 import type { BackupManifest } from '../../../shared/backupFormat';
 
-/** Builds the encrypted .kagaz backup in the browser: the passphrase never leaves this device. */
-export async function downloadBackup(passphrase: string, onProgress: (text: string) => void) {
+/**
+ * Builds the encrypted .kagaz backup in the browser: the passphrase never leaves this device.
+ * `password` is the admin's login proof. Other members' private 2FA codes are only included when
+ * `includePrivateTwofa` is set and the server allows it (BACKUP_PRIVATE_2FA=allow).
+ */
+export async function downloadBackup(password: string, passphrase: string, includePrivateTwofa: boolean, onProgress: (text: string) => void) {
   const { packBackup } = await import('../../../shared/backupFormat');
   onProgress('Collecting records…');
-  const manifest = await api<BackupManifest>('/backup/manifest');
+  const manifest = await api<BackupManifest>('/backup/manifest', { method: 'POST', body: { password, includePrivateTwofa } });
   const files = new Map<string, Uint8Array>();
   for (const [i, f] of manifest.files.entries()) {
     onProgress(`Collecting files ${i + 1} of ${manifest.files.length}…`);

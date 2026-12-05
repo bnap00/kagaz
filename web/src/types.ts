@@ -1,7 +1,7 @@
 export type Role = 'admin' | 'editor' | 'viewer';
 export interface User { id: string; email: string; name: string; role: Role }
 export type VaultKind = 'household' | 'business' | 'personal';
-export interface Status { setupRequired: boolean; vaultName: string; vaultKind: VaultKind; sharedLabel: string; user: User | null }
+export interface Status { setupRequired: boolean; vaultName: string; vaultKind: VaultKind; sharedLabel: string; user: User | null; mcpEnabled: boolean; backupPrivateTwofa: boolean }
 export interface Person { id: string; name: string; relation: string | null }
 export type Kind = 'identity' | 'recurring' | 'other';
 export type Layout = 'card' | 'page';

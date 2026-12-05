@@ -158,6 +158,11 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX twofa_owner ON twofa(created_by)
   `,
+  // 4: Two-step sign-in with an authenticator app. The last accepted time step stops a code being replayed.
+  `
+  ALTER TABLE users ADD COLUMN totp_secret_enc TEXT;
+  ALTER TABLE users ADD COLUMN totp_last_step INTEGER
+  `,
 ];
 
 const statements = (block: string) => block.split(';').map((s) => s.trim()).filter(Boolean);

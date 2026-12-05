@@ -12,13 +12,13 @@ Kagaz uses a **familiar, clean app language**: the bar is the craft of Apple Fil
 
 ## Layout
 
-- Desktop: top bar with three destinations (Documents, Print, Settings), content max 1120px (forms 720px).
-- Phone (≤720px): bottom tab bar with the print-tray count badge, 16px gutters, sheets slide up from the bottom.
+- Desktop: top bar with four destinations (Documents, 2FA codes, Print, Settings), content max 1120px (forms 720px).
+- Phone (≤720px): bottom tab bar with the print-tray count badge, 16px gutters. On narrow phones (≤560px) sheets slide up from the bottom.
 - Library: search first, person chips, "Needs attention" for expiry, then documents grouped by person as thumbnail tiles with a one-tap print-tray toggle.
 
 ## Motion
 
-Only where it carries meaning: buttons press to `scale(0.97)` in 140ms; sheets and toasts enter with `@starting-style` (ease-out, under 300ms); nothing animates on keyboard actions. `prefers-reduced-motion` keeps colour and opacity changes only.
+Only where it carries meaning: buttons press to `scale(0.97)` in 140ms; sheets and toasts enter with `@starting-style` (ease-out, 300ms or less); nothing animates on keyboard actions. `prefers-reduced-motion` keeps colour and opacity changes only.
 
 ## Copy
 

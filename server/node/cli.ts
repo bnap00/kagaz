@@ -1,6 +1,7 @@
 /**
  * Server-side admin commands, for whoever runs the server:
  *   node dist/node/server/node/cli.js reset-link <email>     print a one-time password reset link
+ *   node dist/node/server/node/cli.js two-step-off <email>   turn off two-step sign-in (lost phone and recovery codes)
  *   node dist/node/server/node/cli.js make-admin <email>     promote a user to admin
  *   node dist/node/server/node/cli.js users                  list users
  *   node dist/node/server/node/cli.js gen-key                print a new random MASTER_KEY
@@ -35,6 +36,12 @@ try {
       console.log(`Reset link for ${u.name} (valid 24 hours):\n${base}/#/reset/${token}`);
       break;
     }
+    case 'two-step-off': {
+      const u = await userByEmail(arg);
+      await svc.db.run('UPDATE users SET totp_secret_enc = NULL, totp_last_step = NULL WHERE id = ?', [u.id]);
+      console.log(`Two-step sign-in is now off for ${u.name}. They can sign in with just their password.`);
+      break;
+    }
     case 'make-admin': {
       const u = await userByEmail(arg);
       await svc.db.run("UPDATE users SET role = 'admin', disabled = 0 WHERE id = ?", [u.id]);
@@ -46,7 +53,7 @@ try {
       break;
     }
     default:
-      console.log('Commands: reset-link <email> | make-admin <email> | users | gen-key');
+      console.log('Commands: reset-link <email> | two-step-off <email> | make-admin <email> | users | gen-key');
       process.exitCode = 1;
   }
 } catch (e) {

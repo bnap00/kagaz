@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Delegated: React 19 + Vite SPA (hash routing) served by a Node/Hono server; plain CSS, no UI framework. Chosen for a single-container self-host on free tiers.
+Delegated: React 19 + Vite SPA (hash routing) served by a Hono server that runs on Node (Docker) or Cloudflare Workers; plain CSS, no UI framework. Chosen for a single-container self-host or the Cloudflare free plan.
 
 ## Users
 
@@ -28,7 +28,7 @@ Used in a hurry: at a home printer, before an office visit, at a print shop. Pri
 
 ## Capabilities and Constraints
 
-Setup wizard (household, small business, just me), people, categories, documents, versions, files (JPEG/PNG/PDF), print tray to PDF, 2FA backup codes (private or shared with admins, password re-check to view, printable sheet), roles (admin/editor/viewer), invites, recovery codes, admin reset links, encrypted backups, activity log. English only, standard density.
+Setup wizard (household, small business, just me), people, categories, documents, versions, files (JPEG/PNG/PDF), print tray to PDF, 2FA backup codes (private or shared with admins, password re-check to view, printable sheet), roles (admin/editor/viewer), invites, optional two-step sign-in (authenticator app), recovery codes, admin reset links, encrypted backups, activity log, AI assistant access over MCP (per-person keys, can be turned off per server). English only, standard density.
 
 ## Product Principles
 

@@ -113,7 +113,7 @@
 }</code></pre>
 
 <h3 id="url-only">Apps that only ask for a URL</h3>
-<p>Some apps, such as custom connectors on claude.ai, only accept a server address. Use the <strong>connector URL</strong> from the dialog, which has the key built in:</p>
+<p>Some apps, such as custom connectors on claude.ai, only accept a server address. Use the address under <strong>Apps that only ask for a URL</strong> in the dialog, which has the key built in:</p>
 <pre><code>https://your-kagaz/api/mcp/k/kgz_...</code></pre>
 <div class="callout warn"><svg class="icon"><use href="/assets/icons.svg#warning" /></svg><p>Anyone with this URL can use the key, and URLs can end up in logs and browser history. Prefer the header setup where your app supports it, use a read-only key, and revoke it if the URL is ever shared.</p></div>
 <p>Your Kagaz must be reachable from the internet for hosted apps like claude.ai. Apps running on your own computer, like Claude Code or Claude Desktop, can reach a Kagaz on your home network or Tailscale.</p>
@@ -141,8 +141,9 @@
   <li><strong>PDF passwords stay private.</strong> Remembered passwords are never sent over MCP. Locked PDFs are returned locked.</li>
   <li><strong>No 2FA codes.</strong> 2FA backup codes are never available over MCP, whatever the key.</li>
   <li><strong>No deleting.</strong> No tool can delete or overwrite documents, people or files.</li>
-  <li><strong>Everything is logged.</strong> Every tool call appears in <strong>Settings › Activity</strong> with the key's name.</li>
+  <li><strong>Everything is logged.</strong> Every tool call is recorded in the activity log under the key owner's name. Admins see it in <strong>Settings › Activity</strong>.</li>
   <li><strong>Revoke any time.</strong> Revoking a key in <strong>Settings › Account</strong> cuts access on the next request.</li>
+  <li><strong>Off switch for the whole server.</strong> Set <code>MCP_ENABLED=false</code> (Docker/Node environment, or <code>vars</code> in <code>wrangler.jsonc</code> on Cloudflare) and the endpoint disappears, no keys can be made, and existing keys stop working.</li>
 </ul>
 <p>What you send to an AI assistant is handled by that assistant's provider under its own terms. Reading a document with <code>get_file</code> sends the scan to the model, so only connect assistants you are comfortable sharing those documents with.</p>
 

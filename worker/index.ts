@@ -10,6 +10,7 @@ import type { Services } from '../server/context.js';
 import { parseMasterKey, Vault } from '../server/crypto.js';
 import { Db, migrate, type Arg, type Row, type Stmt } from '../server/db.js';
 import type { Storage } from '../server/storage.js';
+import { instanceSwitches } from '../shared/switches.js';
 
 export interface Env {
   DB: D1Database;
@@ -17,6 +18,8 @@ export interface Env {
   MASTER_KEY: string;
   PUBLIC_URL?: string;
   MAX_UPLOAD_MB?: string;
+  MCP_ENABLED?: string;
+  BACKUP_PRIVATE_2FA?: string;
 }
 
 class D1Db extends Db {
@@ -57,7 +60,7 @@ function getServices(env: Env): Promise<Services> {
     await migrate(db);
     const publicUrl = env.PUBLIC_URL?.replace(/\/+$/, '') || undefined;
     return {
-      settings: { publicUrl, secureCookies: true, maxUploadBytes: Number(env.MAX_UPLOAD_MB ?? 10) * 1024 * 1024 },
+      settings: { publicUrl, secureCookies: true, maxUploadBytes: Number(env.MAX_UPLOAD_MB ?? 10) * 1024 * 1024, ...instanceSwitches(env) },
       db,
       storage: new R2Storage(env.FILES),
       vault: new Vault(parseMasterKey(env.MASTER_KEY)),

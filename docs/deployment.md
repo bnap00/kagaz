@@ -29,7 +29,7 @@ What gets created (names come from `wrangler.jsonc`):
 | R2 bucket `kagaz-files` | `FILES` | encrypted files |
 | Cron trigger (daily) | | clears expired sessions and links |
 
-To use your own domain, add it under **Workers › kagaz › Settings › Domains & Routes**, and optionally set `PUBLIC_URL` in `wrangler.jsonc` `vars` so invite links use it.
+To use your own domain, add it under **Workers & Pages › kagaz › Settings › Domains & Routes**, and optionally set `PUBLIC_URL` in `wrangler.jsonc` `vars` so invite links use it.
 
 Why it fits the free plan: the free plan allows 10 ms of CPU per request. Kagaz keeps the expensive parts in the browser (password stretching, laying out print PDFs, opening locked PDFs, backup encryption); the Worker only encrypts and decrypts files with AES-GCM and runs small D1 queries.
 
@@ -103,4 +103,4 @@ Database migrations run automatically on start. Take a backup first.
 
 ## Moving servers
 
-Download a backup on the old server, start the new one, choose **Restore from a backup** on its first screen. Everyone keeps their passwords and recovery codes. The new server can use a different `MASTER_KEY`.
+Download a backup on the old server, start the new one, choose **Restore from a backup** on its first screen. Everyone keeps their passwords, recovery codes and two-step sign-in. Other members' private 2FA codes are left out of the backup unless `BACKUP_PRIVATE_2FA=allow` is set and the admin ticks the box, so they should keep their own printed copy. The new server can use a different `MASTER_KEY`.

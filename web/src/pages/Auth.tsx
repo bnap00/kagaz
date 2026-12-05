@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api';
 import { RecoveryCodes } from '../components/RecoveryCodes';
-import { Field, Icon, Loading, useAction, useLoad } from '../components/ui';
+import { Field, Icon, Loading, toast, useAction, useLoad } from '../components/ui';
 import { go } from '../router';
 import { restoreBackup } from '../lib/backup';
 import { loginProof, passwordProblem } from '../../../shared/passwords';
@@ -203,11 +203,19 @@ export function Login({ vaultName, onDone }: { vaultName: string; onDone: () => 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
+  // Two-step sign-in: set once the server says this account also needs an authenticator code.
+  const [twoStep, setTwoStep] = useState(false);
+  const [otp, setOtp] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [login, busy] = useAction(async () => {
     setError(null);
     try {
-      await api('/auth/login', { method: 'POST', body: { email, password: await loginProof(email, password) } });
+      const res = await api<{ twoStep?: boolean; codesLeft?: number }>('/auth/login', {
+        method: 'POST',
+        body: { email, password: await loginProof(email, password), ...(twoStep ? { code: otp } : {}) },
+      });
+      if (res.twoStep) return setTwoStep(true);
+      if (res.codesLeft !== undefined) toast(`Used a recovery code, ${res.codesLeft} left. New phone? Set up two-step sign-in again in Settings › Account.`);
       onDone();
     } catch (e) {
       setError((e as Error).message);
@@ -217,12 +225,21 @@ export function Login({ vaultName, onDone }: { vaultName: string; onDone: () => 
     setError(null);
     try {
       checkNew(password);
-      await api('/auth/recover', { method: 'POST', body: { email, code, newPassword: await loginProof(email, password) } });
+      const res = await api<{ twoStep?: boolean }>('/auth/recover', {
+        method: 'POST',
+        body: { email, code, newPassword: await loginProof(email, password), ...(twoStep ? { totp: otp } : {}) },
+      });
+      if (res.twoStep) return setTwoStep(true);
       onDone();
     } catch (e) {
       setError((e as Error).message);
     }
   });
+  const otpField = (hint: string) => (
+    <Field label="Authenticator code" hint={hint}>
+      <input type="text" value={otp} onChange={(e) => setOtp(e.target.value)} inputMode={mode === 'login' ? 'text' : 'numeric'} autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} required autoFocus />
+    </Field>
+  );
 
   if (mode === 'recover') {
     return (
@@ -239,11 +256,12 @@ export function Login({ vaultName, onDone }: { vaultName: string; onDone: () => 
           <Field label="New password" hint={NEW_PW_HINT}>
             <PasswordInput value={password} onChange={setPassword} autoComplete="new-password" />
           </Field>
+          {twoStep && otpField('Two-step sign-in is on, so the 6-digit code from your authenticator app is needed too.')}
           {error && <div className="error">{error}</div>}
           <button className="btn primary large block" disabled={recovering}>{recovering ? 'Checking…' : 'Set new password'}</button>
         </form>
         <div className="hint" style={{ marginTop: 16 }}>Lost your codes too? Ask an admin to send you a reset link from Settings › Members.</div>
-        <p className="auth-switch"><button className="linklike" onClick={() => (setMode('login'), setError(null))}>Back to sign in</button></p>
+        <p className="auth-switch"><button className="linklike" onClick={() => (setMode('login'), setError(null), setTwoStep(false), setOtp(''))}>Back to sign in</button></p>
       </AuthFrame>
     );
   }
@@ -259,10 +277,11 @@ export function Login({ vaultName, onDone }: { vaultName: string; onDone: () => 
         <Field label="Password">
           <PasswordInput value={password} onChange={setPassword} autoComplete="current-password" />
         </Field>
+        {twoStep && otpField('The 6-digit code from your authenticator app. Lost your phone? Enter one of your recovery codes instead.')}
         {error && <div className="error">{error}</div>}
-        <button className="btn primary large block" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        <button className="btn primary large block" disabled={busy}>{busy ? 'Signing in…' : twoStep ? 'Verify and sign in' : 'Sign in'}</button>
       </form>
-      <p className="auth-switch"><button className="linklike" onClick={() => (setMode('recover'), setError(null), setPassword(''))}>Forgot password?</button></p>
+      <p className="auth-switch"><button className="linklike" onClick={() => (setMode('recover'), setError(null), setPassword(''), setTwoStep(false), setOtp(''))}>Forgot password?</button></p>
     </AuthFrame>
   );
 }
@@ -272,11 +291,13 @@ export function TokenPage({ token, onDone }: { token: string; onDone: () => void
   const info = useLoad(() => api<{ valid: boolean; kind?: 'invite' | 'reset'; role?: string; email?: string; name?: string; vaultName?: string }>(`/auth/token/${encodeURIComponent(token)}`), [token]);
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [codes, setCodes] = useState<string[] | null>(null);
+  const [needsSignIn, setNeedsSignIn] = useState(false);
   const [submit, busy] = useAction(async () => {
     checkNew(form.password);
     const res = info.data?.kind === 'invite'
       ? await api('/auth/accept-invite', { method: 'POST', body: { token, ...form, password: await loginProof(form.email, form.password) } })
       : await api('/auth/reset', { method: 'POST', body: { token, password: await loginProof(info.data!.email!, form.password) } });
+    if (res.twoStep) return setNeedsSignIn(true);
     setCodes(res.recoveryCodes);
   });
   const finish = () => {
@@ -286,6 +307,15 @@ export function TokenPage({ token, onDone }: { token: string; onDone: () => void
 
   if (!info.data) return <AuthFrame><Loading /></AuthFrame>;
   const d = info.data;
+  if (needsSignIn) {
+    return (
+      <AuthFrame>
+        <h1>Password updated</h1>
+        <p className="sub">Two-step sign-in is on for this account, so sign in with your new password and the code from your authenticator app. Your recovery codes haven’t changed.</p>
+        <button className="btn primary block" onClick={finish}>Go to sign in</button>
+      </AuthFrame>
+    );
+  }
   if (codes) {
     return (
       <AuthFrame>

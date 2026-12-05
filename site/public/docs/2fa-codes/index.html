@@ -95,11 +95,11 @@
 <table>
   <thead><tr><th>Choice</th><th>Who sees the codes</th><th>Good for</th></tr></thead>
   <tbody>
-    <tr><td>Only me (default)</td><td>Only the person who added them. Not other members, not admins.</td><td>Personal accounts</td></tr>
+    <tr><td>Only me (default)</td><td>Only the person who added them. Not other members, not admins, and not in admins' backups (unless the server owner allows it; see below).</td><td>Personal accounts</td></tr>
     <tr><td>Me and admins</td><td>The person who added them and every admin.</td><td>Shared accounts, or making sure the family or business can still get in if you can't</td></tr>
   </tbody>
 </table>
-<p>Only the person who added an entry can change who sees it. When a member is removed, their private codes are deleted with their account; codes they shared with admins stay.</p>
+<p>Anyone who can see an entry can also edit it, cross codes off and delete it, so admins can do that for codes shared with admins. Only the person who added an entry can change who sees it. When a member is removed, their private codes are deleted with their account; codes they shared with admins stay.</p>
 
 <h2 id="viewing">Viewing, using and printing</h2>
 <ul>
@@ -123,9 +123,9 @@
   <li>Never in list views. Viewing, editing, deleting or printing needs the password again.</li>
   <li>Never available to <a href="/docs/ai-assistants/">AI assistants</a>, whatever their key allows.</li>
   <li>Every unlock, view, print and used code appears in <strong>Settings › Activity</strong>.</li>
-  <li>Included in <a href="/docs/backups/">backups</a>, so a restored vault keeps them. Treat backup files and their passphrases as carefully as the codes.</li>
+  <li><strong>Backups:</strong> an admin's <a href="/docs/backups/">backup</a> includes the admin's own codes and codes shared with admins. Other members' private codes are left out, so keep your printed sheet: after a restore you'd add them again. A server owner can set <code>BACKUP_PRIVATE_2FA=allow</code> to let admins tick a box to include them; that choice is recorded in the activity log. Treat backup files and their passphrases as carefully as the codes.</li>
 </ul>
-<p>Kagaz isn't end-to-end encrypted, and an admin who resets your password could sign in as you. Pick admins you'd trust with the paper file. More in <a href="/docs/security/">Security</a>.</p>
+<p>Turn on <a href="/docs/security/#two-step">two-step sign-in</a> so a password alone, or a reset link from an admin, can't get into your account. An admin can still turn your two-step sign-in off and then reset your password, but both are recorded in the activity log and you'd be signed out. Backups also hold your two-step secret, so an admin with a backup could get past it without turning it off. Kagaz still isn't end-to-end encrypted: whoever runs the server could read the codes. Pick a host and admins you'd trust with the paper file. More in <a href="/docs/security/">Security</a>.</p>
       <nav class="pager" aria-label="Previous and next">
         <a class="prev" href="/docs/printing/"><small>Previous</small><span>Printing and locked PDFs</span></a>
         <a class="next" href="/docs/ai-assistants/"><small>Next</small><span>AI assistants (MCP)</span></a>

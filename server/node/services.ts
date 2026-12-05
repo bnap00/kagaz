@@ -72,7 +72,7 @@ export async function createNodeServices(cfg: NodeConfig): Promise<Services> {
   const db = new LibsqlDb(createClient({ url: cfg.databaseUrl, authToken: cfg.databaseAuthToken }));
   await migrate(db);
   return {
-    settings: { publicUrl: cfg.publicUrl, secureCookies: cfg.secureCookies, maxUploadBytes: cfg.maxUploadBytes },
+    settings: { publicUrl: cfg.publicUrl, secureCookies: cfg.secureCookies, maxUploadBytes: cfg.maxUploadBytes, mcpEnabled: cfg.mcpEnabled, backupPrivateTwofa: cfg.backupPrivateTwofa },
     db,
     storage: cfg.storage.driver === 's3' ? new S3Storage(cfg.storage) : new FsStorage(cfg.storage.dir),
     vault: new Vault(cfg.masterKey),

@@ -43,6 +43,7 @@ apiKeyRoutes.get('/me/api-keys', async (c) => {
 apiKeyRoutes.post('/me/api-keys', async (c) => {
   const user = requireUser(c);
   const svc = c.get('svc');
+  if (!svc.settings.mcpEnabled) throw new HttpError(403, 'AI assistant access is turned off on this server');
   const body = await c.req.json();
   const name = str(body.name, 'Name', { required: true, max: 60 })!;
   const access: Access = body.access === 'write' ? 'write' : 'read';
@@ -67,6 +68,12 @@ apiKeyRoutes.delete('/me/api-keys/:id', async (c) => {
 // ---- The MCP endpoint -------------------------------------------------------------------------
 
 export const mcpRoutes = new Hono<AppEnv>();
+
+/** MCP_ENABLED=false: the endpoint doesn't exist and no keys can be made. Existing keys stay stored but do nothing. */
+mcpRoutes.use('*', async (c, next) => {
+  if (!c.get('svc').settings.mcpEnabled) return c.json({ error: 'AI assistant access is turned off on this server' }, 404);
+  await next();
+});
 
 const notStreaming = (c: Context<AppEnv>) =>
   c.json({ error: 'This MCP server is stateless: send JSON-RPC messages with POST.' }, 405, { allow: 'POST' });

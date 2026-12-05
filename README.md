@@ -32,14 +32,14 @@ It runs on Cloudflare's free plan with one click, or as a single small container
   - **Full page:** photos fitted to A4, PDFs printed as they are.
   - Desktop browsers open the system print dialog directly. Phones open the PDF for AirPrint (iOS) or the Android print service.
 - **Password-protected PDFs** (e-Aadhaar, e-PAN, bank statements): enter the password once, **in your browser**, then either save an unlocked printable copy, or keep the PDF locked with its password remembered (encrypted) so it prints automatically. See [docs/password-protected-pdfs.md](docs/password-protected-pdfs.md).
-- **Phone friendly.** Take photos with the camera. Images are straightened, converted (HEIC/WebP to JPEG) and resized before upload.
+- **Phone friendly.** Take photos with the camera. Images are turned the right way up, converted (HEIC/WebP to JPEG) and resized before upload.
 - **Expiry reminders.** Documents that have expired or expire within 90 days show at the top of the home screen.
 - **Organised by person and category.** Family members, partners or staff, plus a shared group for things like utility bills and business registrations.
 - **2FA backup codes.** Keep the one-time backup codes for Google, Microsoft, GitHub and other accounts, private to you or shared with admins, hidden until you re-enter your password, and printed on one sheet for your paper file. See [2FA backup codes](#2fa-backup-codes).
-- **Accounts and roles.** Invite links, with admin, editor and viewer roles.
+- **Accounts and roles.** Invite links, with admin, editor and viewer roles. Optional two-step sign-in with an authenticator app.
 - **Secure, but recoverable.** Files are encrypted at rest. A forgotten password is never the end: use a recovery code, ask an admin for a reset link, or have the server owner run one command.
-- **Portable backups.** One passphrase-encrypted `.kagaz` file holds everything. Restore it on any new server, or open it with a short script and no Kagaz at all.
-- **Activity log.** See who signed in, printed, downloaded or changed what.
+- **Portable backups.** One passphrase-encrypted `.kagaz` file holds every document, version and account (other members' private 2FA codes are left out by default). Restore it on any new server, or open it with a short script and no Kagaz at all.
+- **Activity log.** Admins see who signed in, printed, downloaded or changed what.
 - **AI assistants (MCP).** A built-in [Model Context Protocol](https://modelcontextprotocol.io) server lets Claude and other MCP apps search documents, check expiry dates, read files and file new bills, with per-person read-only or read-and-add keys. See [AI assistants](#ai-assistants-mcp).
 
 ## Deploy to Cloudflare (free plan)
@@ -89,14 +89,16 @@ Free tiers change, so check current limits. Step-by-step guides are in [docs/dep
 
 - Every file is encrypted with its own random key (AES-256-GCM). That key is encrypted with the server's `MASTER_KEY`. Document numbers, notes and remembered PDF passwords are encrypted the same way. A leaked bucket or a copied disk only contains ciphertext.
 - Passwords are only for signing in. They're stretched in the browser (PBKDF2, 600k iterations) and the server stores only a salted hash of the result. They do **not** encrypt your data, which is exactly why a forgotten password can be recovered.
+- Optional two-step sign-in with any authenticator app. Recovery codes stand in for a lost phone, and an admin's reset link alone can't get past it (admins can turn it off for a member, which is logged).
 - Sessions use HttpOnly, SameSite cookies, with CSRF protection, rate-limited logins, a strict Content-Security-Policy and an audit log.
+- Not end-to-end encrypted: whoever runs the server can decrypt. An optional end-to-end encrypted 2FA vault will be built if people want it; [open an issue](https://github.com/bnap00/kagaz/issues) to ask.
 - The one thing you must not lose is `MASTER_KEY` **or** a recent backup plus its passphrase.
 
 Read [SECURITY.md](SECURITY.md) for the full model, including what Kagaz deliberately does *not* protect against.
 
 ## AI assistants (MCP)
 
-Each person can create keys in **Settings › Account › AI assistants**. A key works as its owner (with their current role), is stored only as a hash, and can be revoked any time. Every call is in the activity log.
+Each person can create keys in **Settings › Account › AI assistants** (unless the server sets `MCP_ENABLED=false`, which turns AI access off entirely). A key works as its owner (with their current role), is stored only as a hash, and can be revoked any time. Every call is in the activity log.
 
 ```bash
 # Claude Code
@@ -125,25 +127,27 @@ Kagaz keeps them somewhere else:
 - **Never sent to AI assistants.** MCP keys can't reach 2FA codes.
 - **Paste anything.** Numbered lists, Google's "1234 5678" format, several codes per line, or the `.txt` file the service gave you. Optionally keep the authenticator setup key too.
 - **Print one sheet.** Pick accounts and print them together with a tick box per code, then cross codes off in Kagaz as you use them. It warns when you're down to the last few.
-- **Encrypted at rest and included in backups.**
+- **Encrypted at rest.** Admin backups include codes shared with admins but leave other members' private codes out (unless the server sets `BACKUP_PRIVATE_2FA=allow`), so keep your printed sheet.
 
 <img src="docs/images/twofa.png" alt="2FA backup codes grouped by person, with codes left and who can see them" width="64%" />
 
 ## Forgot a password?
 
-1. **Recovery code.** Everyone gets 10 one-time codes when they join (print them and keep them with your physical documents). Use **Forgot password?** on the sign-in page.
-2. **Admin reset link.** An admin opens **Settings › Members › Reset password** and sends the link.
+1. **Recovery code.** Everyone gets 10 one-time codes when they join (print them and keep them with your physical documents). Use **Forgot password?** on the sign-in page. With two-step sign-in on, the authenticator code is needed too.
+2. **Admin reset link.** An admin opens **Settings › Members › Reset password** and sends the link. With two-step sign-in on, the link only sets a new password; signing in still needs the authenticator code or a recovery code.
 3. **Server owner.** `docker compose exec kagaz node dist/node/server/node/cli.js reset-link someone@example.com`
+
+Lost the phone with the authenticator app? A recovery code works instead of the 6-digit code. If those are gone too, an admin can use **Settings › Members › Turn off two-step**, or the server owner can run `cli.js two-step-off someone@example.com`.
 
 ## Backups
 
-**Settings › Backup** downloads an encrypted `.kagaz` file, built and encrypted in your browser (the passphrase never leaves your device). Backups work across both versions: back up from Docker, restore on Cloudflare, or the other way round. To restore, start a fresh Kagaz and pick **Restore from a backup** on the first screen. To open a backup without Kagaz:
+**Settings › Backup** (admins only, after re-entering your password) downloads an encrypted `.kagaz` file, built and encrypted in your browser (the passphrase never leaves your device). Backups work across both versions: back up from Docker, restore on Cloudflare, or the other way round. To restore, start a fresh Kagaz and pick **Restore from a backup** on the first screen. To open a backup without Kagaz:
 
 ```bash
 node scripts/decrypt-backup.mjs kagaz-backup-2026-12-05.kagaz backup.zip
 ```
 
-The zip contains `manifest.json` (all records, including 2FA backup codes) and `files/<id>` (each original file). Keep backups as safe as the vault itself.
+The zip contains `manifest.json` (all records, including the 2FA backup codes it holds) and `files/<id>` (each original file). Keep backups as safe as the vault itself.
 
 ## Configuration
 
@@ -157,11 +161,14 @@ Docker / Node settings are environment variables; see [docker.env.example](docke
 | `DATABASE_URL` / `DATABASE_AUTH_TOKEN` | SQLite in `DATA_DIR` | `libsql://…` for Turso. |
 | `STORAGE_DRIVER` | `fs` | `s3` for R2, B2, MinIO, AWS S3 (`S3_*` variables). |
 | `MAX_UPLOAD_MB` | `25` | Per file. |
+| `MCP_ENABLED` | `true` | `false` turns off AI assistant access for the whole server. |
+| `BACKUP_PRIVATE_2FA` | off | `allow` lets admins choose to include other members' private 2FA codes in a backup (logged). |
 
 Server commands (inside the container: `node dist/node/server/node/cli.js …`):
 
 ```
 reset-link <email>    one-time password reset link (24 h)
+two-step-off <email>  turn off two-step sign-in (lost phone and recovery codes)
 make-admin <email>    promote a user (e.g. if the only admin left)
 users                 list accounts
 gen-key               print a new random MASTER_KEY
@@ -184,7 +191,6 @@ Stack: [Hono](https://hono.dev) API that runs on both Node 22+ ([libSQL](https:/
 ## Roadmap ideas
 
 - Crop and straighten for phone photos of cards (auto edge detection)
-- Optional two-factor sign-in (TOTP) for Kagaz itself
 - Templates for other countries' document types
 - Scheduled automatic backups to a second bucket
 - Master key rotation

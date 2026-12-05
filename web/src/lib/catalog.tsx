@@ -13,6 +13,9 @@ interface Catalog {
   reload: () => void;
   canEdit: boolean;
   isAdmin: boolean;
+  /** Server switches: AI-assistant access, and whether backups may include other members' private 2FA codes. */
+  mcpEnabled: boolean;
+  backupPrivateTwofa: boolean;
   personName: (id: string | null) => string;
   type: (id: string) => DocType | undefined;
 }
@@ -38,6 +41,8 @@ export function CatalogProvider({ status, children, onReloadStatus }: { status: 
     },
     canEdit: status.user.role !== 'viewer',
     isAdmin: status.user.role === 'admin',
+    mcpEnabled: status.mcpEnabled !== false,
+    backupPrivateTwofa: !!status.backupPrivateTwofa,
     personName: (id) => people.data!.find((p) => p.id === id)?.name ?? status.sharedLabel,
     type: (id) => types.data!.find((t) => t.id === id),
   };

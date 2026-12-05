@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Decrypt a .kagaz backup into a plain .zip, with nothing but Node.js (no install needed).
-// The zip contains manifest.json (all records, including 2FA backup codes) and files/<id> (each document file).
+// The zip contains manifest.json (all records, including the 2FA backup codes the backup holds) and files/<id> (each document file).
 //
 //   node scripts/decrypt-backup.mjs kagaz-backup-2026-12-05.kagaz out.zip
 //   (you will be asked for the passphrase; or set KAGAZ_BACKUP_PASSPHRASE)

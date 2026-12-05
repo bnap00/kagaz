@@ -13,7 +13,9 @@
   "d1_databases": [{ "binding": "DB", "database_name": "kagaz" }],
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "kagaz-files" }],
   "secrets": { "required": ["MASTER_KEY"] },
-  "vars": { "MAX_UPLOAD_MB": "10" },
+  // MCP_ENABLED: "false" turns off AI-assistant access. BACKUP_PRIVATE_2FA: "allow" lets admins include
+  // other members' private 2FA codes in backups (left out by default).
+  "vars": { "MAX_UPLOAD_MB": "10", "MCP_ENABLED": "true" },
   // Daily housekeeping: expired sessions, invite links and rate-limit counters.
   "triggers": { "crons": ["17 3 * * *"] },
   "observability": { "enabled": true }

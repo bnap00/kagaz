@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { parseMasterKey } from '../crypto.js';
+import { instanceSwitches } from '../../shared/switches.js';
 
 export type StorageConfig =
   | { driver: 'fs'; dir: string }
@@ -17,6 +18,8 @@ export interface NodeConfig {
   publicUrl?: string;
   maxUploadBytes: number;
   secureCookies: boolean;
+  mcpEnabled: boolean;
+  backupPrivateTwofa: boolean;
   webDir: string;
 }
 
@@ -70,6 +73,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): NodeConfig {
     publicUrl,
     maxUploadBytes: Number(env.MAX_UPLOAD_MB ?? 25) * 1024 * 1024,
     secureCookies: env.SECURE_COOKIES ? env.SECURE_COOKIES === 'true' : (publicUrl?.startsWith('https://') ?? false),
+    ...instanceSwitches(env),
     webDir: path.resolve(env.WEB_DIR ?? './dist/web'),
   };
 }
