@@ -1,0 +1,80 @@
+import { PDFDocument } from 'pdf-lib';
+import { HttpError, newId, now, type Services } from './context.js';
+import type { Row } from './db.js';
+
+export type FileRow = {
+  id: string;
+  version_id: string;
+  position: number;
+  label: string | null;
+  name: string | null;
+  mime: string;
+  size: number;
+  locked: number;
+  storage_key: string;
+  wrapped_key: string;
+};
+
+/** Identify by content, never by the client-supplied type. */
+export function sniffMime(bytes: Uint8Array): string | null {
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return 'image/png';
+  const head = Buffer.from(bytes.subarray(0, 1024)).toString('latin1');
+  if (head.includes('%PDF-')) return 'application/pdf';
+  return null;
+}
+
+/** True when a PDF is password protected (e.g. an e-Aadhaar download) and cannot be merged into print jobs. */
+export async function isLockedPdf(bytes: Uint8Array): Promise<boolean> {
+  try {
+    await PDFDocument.load(bytes, { updateMetadata: false });
+    return false;
+  } catch (err) {
+    if ((err as Error).name === 'EncryptedPDFError' || /encrypt/i.test((err as Error).message)) return true;
+    throw new HttpError(400, 'This PDF looks damaged and could not be read');
+  }
+}
+
+export async function storeFile(
+  svc: Services,
+  versionId: string,
+  position: number,
+  file: { bytes: Uint8Array; name?: string | null; label?: string | null },
+): Promise<string> {
+  if (file.bytes.byteLength > svc.cfg.maxUploadBytes) throw new HttpError(413, 'File is too large');
+  const mime = sniffMime(file.bytes);
+  if (!mime) throw new HttpError(400, 'Only JPEG, PNG and PDF files are supported');
+  const locked = mime === 'application/pdf' && (await isLockedPdf(file.bytes)) ? 1 : 0;
+  const id = newId();
+  const storageKey = newId().replace(/-/g, '');
+  const { ciphertext, wrappedKey } = svc.vault.encryptBlob(file.bytes);
+  await svc.storage.put(storageKey, ciphertext);
+  await svc.db.run(
+    `INSERT INTO files (id, version_id, position, label, name, mime, size, locked, storage_key, wrapped_key, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [id, versionId, position, file.label ?? null, file.name?.slice(0, 200) ?? null, mime, file.bytes.byteLength, locked, storageKey, wrappedKey, now()],
+  );
+  return id;
+}
+
+export async function readFileBytes(svc: Services, file: Pick<FileRow, 'storage_key' | 'wrapped_key'>): Promise<Buffer> {
+  return svc.vault.decryptBlob(await svc.storage.get(file.storage_key), file.wrapped_key);
+}
+
+export async function deleteFiles(svc: Services, files: Row[]) {
+  for (const f of files) {
+    await svc.storage.delete(f.storage_key).catch((e) => console.warn('[kagaz] could not delete blob', f.storage_key, e));
+    await svc.db.run('DELETE FROM files WHERE id = ?', [f.id]);
+  }
+}
+
+/**
+ * Which version is "current": the newest by period / issue date when both have one
+ * (so back-filling an old bill doesn't replace this month's), else the newest upload.
+ */
+export function compareVersionsDesc(a: Row, b: Row): number {
+  const ka = a.period || a.issued_on;
+  const kb = b.period || b.issued_on;
+  if (ka && kb && ka !== kb) return ka < kb ? 1 : -1;
+  return b.created_at - a.created_at;
+}
