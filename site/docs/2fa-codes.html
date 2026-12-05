@@ -1,0 +1,66 @@
+<!-- title: 2FA backup codes -->
+<!-- description: Keep the one-time backup codes for Google, Microsoft, GitHub and other accounts in Kagaz, apart from your password manager and cloud drive, and print them on one sheet. -->
+<h1>2FA backup codes</h1>
+<p class="lead">When you turn on two-step verification, most services give you a handful of one-time backup codes. They're what gets you back in when your phone is lost, broken or stolen. Kagaz gives them a proper home.</p>
+
+<figure>
+  <img src="/assets/img/twofa-desktop.webp" width="2560" height="1800" alt="The 2FA codes screen: accounts grouped by person, how many codes are left on each, and who can see them." loading="lazy" />
+  <figcaption>Codes are grouped by person, with how many are left. The codes themselves stay hidden until you enter your password.</figcaption>
+</figure>
+
+<h2 id="why">Why not keep them in a password manager or cloud drive?</h2>
+<p>Backup codes usually end up in a downloads folder, an email to yourself, a note on the phone, or the same password manager that already holds the password. That puts both halves of the lock in one place:</p>
+<ul>
+  <li>If someone gets into your password manager, they get the password and the way past 2FA together.</li>
+  <li>If the codes are in Google Drive and you're locked out of Google, the codes are locked out with you.</li>
+  <li>If they're only on your phone, losing the phone loses the codes too.</li>
+</ul>
+<p>Kagaz is a separate system with its own sign-in, on a server you control, and it prints the codes on paper. Keep the sheet with your passport and other papers, and a thief with your phone still can't use it.</p>
+
+<h2 id="add">Adding codes</h2>
+<ol class="steps">
+  <li>Open <strong>2FA codes</strong> and press <strong>Add codes</strong>.</li>
+  <li>Type the service, such as Google, and optionally the account, such as the email address.</li>
+  <li>Choose whose account it is. This only groups the list; it doesn't give that person access.</li>
+  <li>Paste the codes exactly as the service shows them, or press <strong>Load .txt file</strong> for the file you downloaded. Numbered lists, Google's "1234 5678" style and several codes per line all work. Kagaz shows what it found before you save.</li>
+  <li>Choose who can see them, and press <strong>Save</strong>.</li>
+</ol>
+<figure class="narrow">
+  <img src="/assets/img/twofa-add.webp" width="1500" height="1172" alt="The Add backup codes form with pasted codes, the five codes it found, and the Only me or Me and admins choice." loading="lazy" />
+</figure>
+
+<h2 id="who">Who can see them</h2>
+<table>
+  <thead><tr><th>Choice</th><th>Who sees the codes</th><th>Good for</th></tr></thead>
+  <tbody>
+    <tr><td>Only me (default)</td><td>Only the person who added them. Not other members, not admins.</td><td>Personal accounts</td></tr>
+    <tr><td>Me and admins</td><td>The person who added them and every admin.</td><td>Shared accounts, or making sure the family or business can still get in if you can't</td></tr>
+  </tbody>
+</table>
+<p>Only the person who added an entry can change who sees it. When a member is removed, their private codes are deleted with their account; codes they shared with admins stay.</p>
+
+<h2 id="viewing">Viewing, using and printing</h2>
+<ul>
+  <li><strong>Hidden by default.</strong> The list shows services, accounts and how many codes are left, never the codes. To see or print them, enter your password. That unlocks this one browser session for 5 minutes, or until you press <strong>Hide now</strong>.</li>
+  <li><strong>Cross codes off.</strong> Each code works once. After you use one, tap it in Kagaz to cross it off. Kagaz warns you when an account is down to its last 3.</li>
+  <li><strong>Print a sheet.</strong> Tick the accounts you want and press <strong>Print sheet</strong>, or press <strong>Print</strong> on one account. You get a plain page with a box beside every code, ready for your paper file.</li>
+  <li><strong>Replace them.</strong> When you make a new set on the service, open the entry, press <strong>Edit</strong> and paste the new codes. They replace the old set.</li>
+</ul>
+<figure>
+  <img src="/assets/img/twofa-print.webp" width="1800" height="1400" alt="A printed sheet of 2FA backup codes for two accounts, each code with a tick box." loading="lazy" />
+  <figcaption>The printed sheet. Tick each code when you use it.</figcaption>
+</figure>
+
+<h2 id="setup-key">Authenticator setup keys (optional)</h2>
+<p>When you add an authenticator app, the service shows a QR code and, usually, a text version called the setup key or secret. If you keep that key, you can set up a new phone's authenticator yourself, without the service. Kagaz can store it next to the codes and print it on the sheet. You can paste the key with spaces, or a whole <code>otpauth://</code> link.</p>
+<div class="callout warn"><svg class="icon"><use href="/assets/icons.svg#warning" /></svg><p>A setup key is as powerful as your phone's authenticator. Anyone with the key and your password can sign in. Only store it if that's the trade-off you want.</p></div>
+
+<h2 id="safety">How they're protected</h2>
+<ul>
+  <li>Encrypted at rest with the vault's <code>MASTER_KEY</code>, like document numbers and notes.</li>
+  <li>Never in list views. Viewing, editing, deleting or printing needs the password again.</li>
+  <li>Never available to <a href="/docs/ai-assistants/">AI assistants</a>, whatever their key allows.</li>
+  <li>Every unlock, view, print and used code appears in <strong>Settings › Activity</strong>.</li>
+  <li>Included in <a href="/docs/backups/">backups</a>, so a restored vault keeps them. Treat backup files and their passphrases as carefully as the codes.</li>
+</ul>
+<p>Kagaz isn't end-to-end encrypted, and an admin who resets your password could sign in as you. Pick admins you'd trust with the paper file. More in <a href="/docs/security/">Security</a>.</p>

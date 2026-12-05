@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Printing and locked PDFs · Kagaz docs</title>
+  <meta name="description" content="Print ID cards at real size, combine documents into one job, print from phones and computers to USB or network printers, and handle password-protected PDFs like e-Aadhaar." />
+  <meta name="theme-color" content="#f3f4f6" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#101216" media="(prefers-color-scheme: dark)" />
+  <link rel="canonical" href="https://kagaz.bnap.dev/docs/printing/" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
+  <meta property="og:title" content="Printing and locked PDFs · Kagaz docs" />
+  <meta property="og:description" content="Print ID cards at real size, combine documents into one job, print from phones and computers to USB or network printers, and handle password-protected PDFs like e-Aadhaar." />
+  <meta property="og:image" content="https://kagaz.bnap.dev/assets/og.png" />
+  <link rel="stylesheet" href="/assets/site.css" />
+</head>
+<body class="docs-page">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav" id="nav">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/icon.svg" alt="" width="28" height="28" />Kagaz</a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="/#features">Features</a>
+        <a href="/#assistants">AI assistants</a>
+        <a href="/#hosting">Hosting</a>
+        <a href="/docs/" aria-current="page">Docs</a>
+      </nav>
+      <div class="nav-end">
+        <a class="gh-link" href="https://github.com/bnap00/kagaz"><svg class="icon"><use href="/assets/icons.svg#github-logo" /></svg><span>GitHub</span></a>
+        <button class="btn btn-ghost btn-sm icon-btn menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg class="icon"><use href="/assets/icons.svg#list" /></svg></button>
+      </div>
+    </div>
+  </header>
+  <div class="wrap docs">
+    <aside class="sidebar" aria-label="Documentation">
+      <h4>Documentation</h4>
+      <ul>
+          <li><a href="/docs/"><svg class="icon"><use href="/assets/icons.svg#rocket-launch" /></svg>Getting started</a></li>
+          <li><a href="/docs/install/"><svg class="icon"><use href="/assets/icons.svg#cloud" /></svg>Install and hosting</a></li>
+          <li><a href="/docs/configuration/"><svg class="icon"><use href="/assets/icons.svg#gear-six" /></svg>Configuration</a></li>
+          <li><a href="/docs/using/"><svg class="icon"><use href="/assets/icons.svg#folder-simple" /></svg>Using Kagaz</a></li>
+          <li><a href="/docs/printing/" aria-current="page"><svg class="icon"><use href="/assets/icons.svg#printer" /></svg>Printing and locked PDFs</a></li>
+          <li><a href="/docs/2fa-codes/"><svg class="icon"><use href="/assets/icons.svg#key" /></svg>2FA backup codes</a></li>
+          <li><a href="/docs/ai-assistants/"><svg class="icon"><use href="/assets/icons.svg#robot" /></svg>AI assistants (MCP)</a></li>
+          <li><a href="/docs/backups/"><svg class="icon"><use href="/assets/icons.svg#lifebuoy" /></svg>Backups and recovery</a></li>
+          <li><a href="/docs/security/"><svg class="icon"><use href="/assets/icons.svg#shield-check" /></svg>Security</a></li>
+      </ul>
+    </aside>
+    <main class="prose" id="main">
+      <details class="docs-menu">
+        <summary><svg class="icon"><use href="/assets/icons.svg#book-open-text" /></svg>Printing and locked PDFs</summary>
+        <ul>
+          <li><a href="/docs/">Getting started</a></li>
+          <li><a href="/docs/install/">Install and hosting</a></li>
+          <li><a href="/docs/configuration/">Configuration</a></li>
+          <li><a href="/docs/using/">Using Kagaz</a></li>
+          <li><a href="/docs/printing/" aria-current="page">Printing and locked PDFs</a></li>
+          <li><a href="/docs/2fa-codes/">2FA backup codes</a></li>
+          <li><a href="/docs/ai-assistants/">AI assistants (MCP)</a></li>
+          <li><a href="/docs/backups/">Backups and recovery</a></li>
+          <li><a href="/docs/security/">Security</a></li>
+        </ul>
+      </details>
+<h1>Printing and locked PDFs</h1>
+<p class="lead">Kagaz builds one PDF for everything you want to print and hands it to your device's normal print system. Any printer your phone or computer can already use will work.</p>
+
+<h2 id="print-one">Print one document</h2>
+<p>Open the document and press <strong>Print</strong>. The current copy prints with its category's default layout.</p>
+
+<h2 id="tray">The print tray</h2>
+<p>To print several documents at once, press the printer button on any document (or <strong>Add to tray</strong> inside it), then open <strong>Print</strong>. For each item choose:</p>
+<ul>
+  <li><strong>ID card size:</strong> front and back at the real card size of 85.6 × 54 mm on one A4 sheet, like a photocopy. Only images shaped like a card are shrunk; full-page scans, like an e-Aadhaar letter, stay full size.</li>
+  <li><strong>Full page:</strong> photos fitted to A4, and PDFs printed as they are.</li>
+  <li><strong>Copies:</strong> how many of each.</li>
+</ul>
+<p>Press <strong>Print</strong> to print everything as one job, or <strong>Save PDF</strong> to take it to a print shop. The tray stays on your device until you clear it.</p>
+<figure>
+  <img src="/assets/img/print-desktop.webp" width="2560" height="1800" alt="The print tray with an Aadhaar at ID card size, two copies, and an electricity bill at full page." loading="lazy" />
+</figure>
+
+<h2 id="devices">From a phone, PC or Mac</h2>
+<table>
+  <thead><tr><th>Device</th><th>What happens</th></tr></thead>
+  <tbody>
+    <tr><td>Windows, Mac, Linux</td><td>The system print dialog opens directly, with your USB and network printers.</td></tr>
+    <tr><td>iPhone, iPad</td><td>The PDF opens. Tap <strong>Share › Print</strong> and choose an AirPrint printer.</td></tr>
+    <tr><td>Android</td><td>The PDF opens. Tap the menu, then <strong>Print</strong>. Wi-Fi printers on your network show up through Android's print service.</td></tr>
+  </tbody>
+</table>
+<div class="callout"><svg class="icon"><use href="/assets/icons.svg#info" /></svg><p>For ID cards at real size, choose <strong>Actual size</strong> or <strong>100%</strong> in the print dialog, not "Fit to page".</p></div>
+<p><strong>USB-only printer?</strong> Print from the computer it is plugged into, or share the printer on your network from that computer (Windows printer sharing, or macOS <strong>Printers &amp; Scanners › Share this printer</strong>) so phones can reach it.</p>
+
+<h2 id="locked-pdfs">Password-protected PDFs</h2>
+<p>Many official PDFs in India arrive locked with a password. Kagaz asks for it once, checks it in your browser, and then gives you two ways to make the document print quickly.</p>
+<figure class="narrow">
+  <img src="/assets/img/unlock.webp" width="960" height="1210" alt="Unlock PDF dialog with the password field and two choices." loading="lazy" style="max-width: 420px" />
+</figure>
+<table>
+  <thead><tr><th>Choice</th><th>What is stored</th><th>Printing</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Save an unlocked copy</strong> (default)</td><td>Printable pages at about 200 dpi. Optionally the original locked PDF and its password too.</td><td>Instant, like any photo.</td></tr>
+    <tr><td><strong>Keep it locked, remember the password</strong></td><td>The original PDF exactly as downloaded, plus its password, encrypted.</td><td>Kagaz opens the PDF with the saved password while building the print job. No typing.</td></tr>
+  </tbody>
+</table>
+<p>Pick <strong>unlocked copy</strong> when you mostly print it. Pick <strong>keep locked</strong> when an office asks for the original, digitally signed file and you still want one-tap printing.</p>
+<p>Already uploaded a locked PDF? Open the document and press <strong>Unlock to print</strong>; the same choices appear. Anyone with access to the vault can reveal a remembered password with <strong>Show PDF password</strong>, and every reveal is logged.</p>
+
+<h3 id="passwords">Usual password formats</h3>
+<table>
+  <thead><tr><th>Document</th><th>Password</th></tr></thead>
+  <tbody>
+    <tr><td>e-Aadhaar (UIDAI)</td><td>First 4 letters of the name in capitals and the year of birth, e.g. <code>RAME1961</code></td></tr>
+    <tr><td>e-PAN (NSDL, UTIITSL)</td><td>Date of birth as <code>DDMMYYYY</code></td></tr>
+    <tr><td>Bank and card statements</td><td>Varies, often part of the name and date of birth, or the customer ID. Check the bank's email.</td></tr>
+    <tr><td>Utility bills</td><td>Sometimes the consumer or account number</td></tr>
+  </tbody>
+</table>
+<p>The PDF is opened and rendered on your device, never on the server. The server receives the printable pages (or the original file), and the password only if you chose to remember it.</p>
+      <nav class="pager" aria-label="Previous and next">
+        <a class="prev" href="/docs/using/"><small>Previous</small><span>Using Kagaz</span></a>
+        <a class="next" href="/docs/2fa-codes/"><small>Next</small><span>2FA backup codes</span></a>
+      </nav>
+      <p class="edit-link"><a href="https://github.com/bnap00/kagaz/blob/main/site/docs/printing.html">Edit this page on GitHub</a></p>
+    </main>
+    <nav class="toc" aria-label="On this page">
+      <h4>On this page</h4>
+      <ul>
+        <li><a href="#print-one">Print one document</a></li>
+        <li><a href="#tray">The print tray</a></li>
+        <li><a href="#devices">From a phone, PC or Mac</a></li>
+        <li><a href="#locked-pdfs">Password-protected PDFs</a></li>
+      </ul>
+    </nav>
+  </div>
+  <footer class="footer">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/icon.svg" alt="" width="24" height="24" />Kagaz</a>
+      <span>MIT licensed. Made for households and small businesses that keep the paperwork.</span>
+      <nav aria-label="Footer"><a href="/docs/">Docs</a><a href="/docs/security/">Security</a><a href="https://github.com/bnap00/kagaz">GitHub</a></nav>
+    </div>
+  </footer>
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>

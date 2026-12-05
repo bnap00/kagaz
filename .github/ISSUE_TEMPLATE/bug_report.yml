@@ -1,0 +1,41 @@
+name: Bug report
+description: Something in Kagaz doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Never attach real documents, screenshots with real ID numbers, or your MASTER_KEY.** Security problems go to a private advisory instead (see SECURITY.md).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: hosting
+    attributes:
+      label: Where is Kagaz running?
+      options:
+        - Cloudflare Workers
+        - Docker
+        - Node (npm start)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Kagaz version or commit
+      placeholder: e.g. 0.1.0 or 19a2975
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: e.g. iPhone 15, Safari / Windows 11, Chrome
+  - type: textarea
+    id: logs
+    attributes:
+      label: Server log or browser console output
+      render: text

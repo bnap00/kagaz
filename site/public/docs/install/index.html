@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Install and hosting · Kagaz docs</title>
+  <meta name="description" content="Deploy Kagaz on Cloudflare's free plan, with Docker at home, on a free cloud VM, or on any container host." />
+  <meta name="theme-color" content="#f3f4f6" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#101216" media="(prefers-color-scheme: dark)" />
+  <link rel="canonical" href="https://kagaz.bnap.dev/docs/install/" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
+  <meta property="og:title" content="Install and hosting · Kagaz docs" />
+  <meta property="og:description" content="Deploy Kagaz on Cloudflare's free plan, with Docker at home, on a free cloud VM, or on any container host." />
+  <meta property="og:image" content="https://kagaz.bnap.dev/assets/og.png" />
+  <link rel="stylesheet" href="/assets/site.css" />
+</head>
+<body class="docs-page">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav" id="nav">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/icon.svg" alt="" width="28" height="28" />Kagaz</a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="/#features">Features</a>
+        <a href="/#assistants">AI assistants</a>
+        <a href="/#hosting">Hosting</a>
+        <a href="/docs/" aria-current="page">Docs</a>
+      </nav>
+      <div class="nav-end">
+        <a class="gh-link" href="https://github.com/bnap00/kagaz"><svg class="icon"><use href="/assets/icons.svg#github-logo" /></svg><span>GitHub</span></a>
+        <button class="btn btn-ghost btn-sm icon-btn menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg class="icon"><use href="/assets/icons.svg#list" /></svg></button>
+      </div>
+    </div>
+  </header>
+  <div class="wrap docs">
+    <aside class="sidebar" aria-label="Documentation">
+      <h4>Documentation</h4>
+      <ul>
+          <li><a href="/docs/"><svg class="icon"><use href="/assets/icons.svg#rocket-launch" /></svg>Getting started</a></li>
+          <li><a href="/docs/install/" aria-current="page"><svg class="icon"><use href="/assets/icons.svg#cloud" /></svg>Install and hosting</a></li>
+          <li><a href="/docs/configuration/"><svg class="icon"><use href="/assets/icons.svg#gear-six" /></svg>Configuration</a></li>
+          <li><a href="/docs/using/"><svg class="icon"><use href="/assets/icons.svg#folder-simple" /></svg>Using Kagaz</a></li>
+          <li><a href="/docs/printing/"><svg class="icon"><use href="/assets/icons.svg#printer" /></svg>Printing and locked PDFs</a></li>
+          <li><a href="/docs/2fa-codes/"><svg class="icon"><use href="/assets/icons.svg#key" /></svg>2FA backup codes</a></li>
+          <li><a href="/docs/ai-assistants/"><svg class="icon"><use href="/assets/icons.svg#robot" /></svg>AI assistants (MCP)</a></li>
+          <li><a href="/docs/backups/"><svg class="icon"><use href="/assets/icons.svg#lifebuoy" /></svg>Backups and recovery</a></li>
+          <li><a href="/docs/security/"><svg class="icon"><use href="/assets/icons.svg#shield-check" /></svg>Security</a></li>
+      </ul>
+    </aside>
+    <main class="prose" id="main">
+      <details class="docs-menu">
+        <summary><svg class="icon"><use href="/assets/icons.svg#book-open-text" /></svg>Install and hosting</summary>
+        <ul>
+          <li><a href="/docs/">Getting started</a></li>
+          <li><a href="/docs/install/" aria-current="page">Install and hosting</a></li>
+          <li><a href="/docs/configuration/">Configuration</a></li>
+          <li><a href="/docs/using/">Using Kagaz</a></li>
+          <li><a href="/docs/printing/">Printing and locked PDFs</a></li>
+          <li><a href="/docs/2fa-codes/">2FA backup codes</a></li>
+          <li><a href="/docs/ai-assistants/">AI assistants (MCP)</a></li>
+          <li><a href="/docs/backups/">Backups and recovery</a></li>
+          <li><a href="/docs/security/">Security</a></li>
+        </ul>
+      </details>
+<h1>Install and hosting</h1>
+<p class="lead">Every setup needs a <code>MASTER_KEY</code>: a random secret that encrypts every stored file. Make one now and keep a copy somewhere other than the server, such as a password manager or a printed sheet with your recovery codes.</p>
+
+<pre><code>openssl rand -base64 32</code></pre>
+
+<div class="callout warn"><svg class="icon"><use href="/assets/icons.svg#warning" /></svg><p>Without <code>MASTER_KEY</code>, stored files can't be decrypted. A recent <a href="/docs/backups/">backup</a> plus its passphrase is the only other way back.</p></div>
+
+<h2 id="cloudflare">Cloudflare (free plan)</h2>
+<p>The recommended setup. Kagaz runs as a Cloudflare Worker, keeps records in a D1 database and encrypted files in an R2 bucket. A household or small-business vault fits in the free plan.</p>
+
+<h3>With the Deploy to Cloudflare button</h3>
+<p>The button in the <a href="https://github.com/bnap00/kagaz#readme">README</a> copies the repository to your GitHub account, creates the D1 database and R2 bucket, asks for <code>MASTER_KEY</code>, then builds and deploys. Your vault is then live at <code>https://kagaz.&lt;your-subdomain&gt;.workers.dev</code>.</p>
+<p>The button only works while the repository is public. If it doesn't work for you, use the manual steps below.</p>
+
+<h3>Manually, with Wrangler</h3>
+<ol class="steps">
+  <li>Install <a href="https://nodejs.org">Node.js 22 or newer</a>, then get the code:
+<pre><code>git clone https://github.com/bnap00/kagaz
+cd kagaz
+npm install</code></pre></li>
+  <li>Sign in to Cloudflare and store the master key as a secret:
+<pre><code>npx wrangler login
+npx wrangler secret put MASTER_KEY</code></pre></li>
+  <li>Build and deploy. The first deploy creates the D1 database and the R2 bucket:
+<pre><code>npm run build
+npm run deploy</code></pre></li>
+  <li>Open the address Wrangler prints and follow the setup wizard.</li>
+</ol>
+<p>R2 has to be enabled once on your Cloudflare account (<strong>R2 Object Storage</strong> in the dashboard). It has a free tier, but Cloudflare may ask for a payment method.</p>
+
+<h3>What gets created</h3>
+<table>
+  <thead><tr><th>Resource</th><th>Binding</th><th>Holds</th></tr></thead>
+  <tbody>
+    <tr><td>Worker <code>kagaz</code></td><td></td><td>The API and the web app</td></tr>
+    <tr><td>D1 database <code>kagaz</code></td><td><code>DB</code></td><td>Records. Tables are created on the first request.</td></tr>
+    <tr><td>R2 bucket <code>kagaz-files</code></td><td><code>FILES</code></td><td>Encrypted files</td></tr>
+    <tr><td>Daily cron trigger</td><td></td><td>Clears expired sessions and links</td></tr>
+  </tbody>
+</table>
+
+<h3>Your own domain</h3>
+<p>In the Cloudflare dashboard, open <strong>Workers &amp; Pages › kagaz › Settings › Domains &amp; Routes</strong> and add a custom domain such as <code>docs.example.com</code>. Then set <code>PUBLIC_URL</code> under <code>vars</code> in <code>wrangler.jsonc</code> so invite links use it, and deploy again.</p>
+
+<h3>Why it fits the free plan</h3>
+<p>The free plan allows 10 ms of CPU time per request. Kagaz keeps the expensive work in the browser (password stretching, building print PDFs, opening locked PDFs, backups), and the Worker only does fast AES-GCM encryption and small database queries. Uploads are limited to 10 MB per file on Cloudflare, and photos are shrunk in the browser first.</p>
+
+<h2 id="docker">Home server, NAS or Raspberry Pi</h2>
+<ol class="steps">
+  <li>Install <a href="https://docs.docker.com/engine/install/">Docker</a>, then:
+<pre><code>git clone https://github.com/bnap00/kagaz
+cd kagaz
+cp docker.env.example .env</code></pre></li>
+  <li>Edit <code>.env</code>: set <code>MASTER_KEY</code>, and set <code>PUBLIC_URL</code> to the address everyone will use.</li>
+  <li>Start it:
+<pre><code>docker compose up -d</code></pre></li>
+  <li>Open <code>http://localhost:8080</code> (or the server's address) and create the vault.</li>
+</ol>
+<p>Everything lives in <code>./data</code>. To use Kagaz away from home without opening ports on your router:</p>
+<ul>
+  <li><strong><a href="https://tailscale.com">Tailscale</a>:</strong> install it on the server and on everyone's phones, then open <code>http://&lt;server-name&gt;:8080</code>. Set <code>PUBLIC_URL</code> to that address.</li>
+  <li><strong><a href="https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/">Cloudflare Tunnel</a>:</strong> run <code>cloudflared tunnel --url http://localhost:8080</code>, or create a named tunnel on your domain and set <code>PUBLIC_URL=https://docs.example.com</code>.</li>
+</ul>
+
+<h2 id="vm">A free cloud VM</h2>
+<p>For example an Oracle Cloud Always Free VM running Ubuntu with Docker installed.</p>
+<ol class="steps">
+  <li>Follow the <a href="#docker">Docker steps</a> above on the VM, with <code>PUBLIC_URL=https://docs.example.com</code>.</li>
+  <li>Point your domain's DNS at the VM and open ports 80 and 443.</li>
+  <li>Add HTTPS with <a href="https://caddyserver.com">Caddy</a>, which gets certificates automatically:
+<pre><code>caddy reverse-proxy --from docs.example.com --to localhost:8080</code></pre></li>
+</ol>
+<p>Download a backup regularly and keep it off the VM.</p>
+
+<h2 id="stateless">Any container host</h2>
+<p>Use this on platforms that can wipe your container at any time, such as Google Cloud Run, Render or Koyeb. Nothing important lives in the container.</p>
+<ol class="steps">
+  <li><strong>Database:</strong> create a <a href="https://turso.tech">Turso</a> database and token.
+<pre><code>turso db create kagaz
+turso db show kagaz --url       # DATABASE_URL
+turso db tokens create kagaz    # DATABASE_AUTH_TOKEN</code></pre></li>
+  <li><strong>Files:</strong> create a private bucket on Cloudflare R2 or Backblaze B2, with an access key limited to that bucket.</li>
+  <li><strong>Run</strong> the repository's <code>Dockerfile</code> with these environment variables:
+<pre><code>MASTER_KEY=...
+PUBLIC_URL=https://your-app-url
+DATABASE_URL=libsql://kagaz-you.turso.io
+DATABASE_AUTH_TOKEN=...
+STORAGE_DRIVER=s3
+S3_ENDPOINT=https://&lt;account-id&gt;.r2.cloudflarestorage.com
+S3_REGION=auto
+S3_BUCKET=kagaz
+S3_ACCESS_KEY_ID=...
+S3_SECRET_ACCESS_KEY=...</code></pre></li>
+</ol>
+<p>In this mode Kagaz refuses to start without <code>MASTER_KEY</code>, so a key can't be silently lost on a redeploy. Hosts that put idle apps to sleep make the first page load slower, which is fine for a household or small office.</p>
+
+<h2 id="upgrading">Upgrading</h2>
+<p>Take a backup first. Database changes are applied automatically when the new version starts.</p>
+<pre><code># Docker
+git pull && docker compose up -d --build
+
+# Cloudflare
+git pull && npm install && npm run build && npm run deploy</code></pre>
+      <nav class="pager" aria-label="Previous and next">
+        <a class="prev" href="/docs/"><small>Previous</small><span>Getting started</span></a>
+        <a class="next" href="/docs/configuration/"><small>Next</small><span>Configuration</span></a>
+      </nav>
+      <p class="edit-link"><a href="https://github.com/bnap00/kagaz/blob/main/site/docs/install.html">Edit this page on GitHub</a></p>
+    </main>
+    <nav class="toc" aria-label="On this page">
+      <h4>On this page</h4>
+      <ul>
+        <li><a href="#cloudflare">Cloudflare (free plan)</a></li>
+        <li><a href="#docker">Home server, NAS or Raspberry Pi</a></li>
+        <li><a href="#vm">A free cloud VM</a></li>
+        <li><a href="#stateless">Any container host</a></li>
+        <li><a href="#upgrading">Upgrading</a></li>
+      </ul>
+    </nav>
+  </div>
+  <footer class="footer">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/icon.svg" alt="" width="24" height="24" />Kagaz</a>
+      <span>MIT licensed. Made for households and small businesses that keep the paperwork.</span>
+      <nav aria-label="Footer"><a href="/docs/">Docs</a><a href="/docs/security/">Security</a><a href="https://github.com/bnap00/kagaz">GitHub</a></nav>
+    </div>
+  </footer>
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>

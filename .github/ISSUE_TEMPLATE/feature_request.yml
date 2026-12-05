@@ -1,0 +1,19 @@
+name: Feature idea
+description: Suggest something that would make Kagaz more useful for your household or business.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the situation, e.g. "at the print shop I need..."
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: How do you handle it today?

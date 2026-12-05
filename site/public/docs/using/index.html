@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Using Kagaz · Kagaz docs</title>
+  <meta name="description" content="People, categories, adding documents from a phone, versions for renewals and monthly bills, search, expiry reminders, roles and the activity log." />
+  <meta name="theme-color" content="#f3f4f6" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#101216" media="(prefers-color-scheme: dark)" />
+  <link rel="canonical" href="https://kagaz.bnap.dev/docs/using/" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
+  <meta property="og:title" content="Using Kagaz · Kagaz docs" />
+  <meta property="og:description" content="People, categories, adding documents from a phone, versions for renewals and monthly bills, search, expiry reminders, roles and the activity log." />
+  <meta property="og:image" content="https://kagaz.bnap.dev/assets/og.png" />
+  <link rel="stylesheet" href="/assets/site.css" />
+</head>
+<body class="docs-page">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav" id="nav">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/icon.svg" alt="" width="28" height="28" />Kagaz</a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="/#features">Features</a>
+        <a href="/#assistants">AI assistants</a>
+        <a href="/#hosting">Hosting</a>
+        <a href="/docs/" aria-current="page">Docs</a>
+      </nav>
+      <div class="nav-end">
+        <a class="gh-link" href="https://github.com/bnap00/kagaz"><svg class="icon"><use href="/assets/icons.svg#github-logo" /></svg><span>GitHub</span></a>
+        <button class="btn btn-ghost btn-sm icon-btn menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg class="icon"><use href="/assets/icons.svg#list" /></svg></button>
+      </div>
+    </div>
+  </header>
+  <div class="wrap docs">
+    <aside class="sidebar" aria-label="Documentation">
+      <h4>Documentation</h4>
+      <ul>
+          <li><a href="/docs/"><svg class="icon"><use href="/assets/icons.svg#rocket-launch" /></svg>Getting started</a></li>
+          <li><a href="/docs/install/"><svg class="icon"><use href="/assets/icons.svg#cloud" /></svg>Install and hosting</a></li>
+          <li><a href="/docs/configuration/"><svg class="icon"><use href="/assets/icons.svg#gear-six" /></svg>Configuration</a></li>
+          <li><a href="/docs/using/" aria-current="page"><svg class="icon"><use href="/assets/icons.svg#folder-simple" /></svg>Using Kagaz</a></li>
+          <li><a href="/docs/printing/"><svg class="icon"><use href="/assets/icons.svg#printer" /></svg>Printing and locked PDFs</a></li>
+          <li><a href="/docs/2fa-codes/"><svg class="icon"><use href="/assets/icons.svg#key" /></svg>2FA backup codes</a></li>
+          <li><a href="/docs/ai-assistants/"><svg class="icon"><use href="/assets/icons.svg#robot" /></svg>AI assistants (MCP)</a></li>
+          <li><a href="/docs/backups/"><svg class="icon"><use href="/assets/icons.svg#lifebuoy" /></svg>Backups and recovery</a></li>
+          <li><a href="/docs/security/"><svg class="icon"><use href="/assets/icons.svg#shield-check" /></svg>Security</a></li>
+      </ul>
+    </aside>
+    <main class="prose" id="main">
+      <details class="docs-menu">
+        <summary><svg class="icon"><use href="/assets/icons.svg#book-open-text" /></svg>Using Kagaz</summary>
+        <ul>
+          <li><a href="/docs/">Getting started</a></li>
+          <li><a href="/docs/install/">Install and hosting</a></li>
+          <li><a href="/docs/configuration/">Configuration</a></li>
+          <li><a href="/docs/using/" aria-current="page">Using Kagaz</a></li>
+          <li><a href="/docs/printing/">Printing and locked PDFs</a></li>
+          <li><a href="/docs/2fa-codes/">2FA backup codes</a></li>
+          <li><a href="/docs/ai-assistants/">AI assistants (MCP)</a></li>
+          <li><a href="/docs/backups/">Backups and recovery</a></li>
+          <li><a href="/docs/security/">Security</a></li>
+        </ul>
+      </details>
+<h1>Using Kagaz</h1>
+<p class="lead">Kagaz is organised the way people think about their papers: whose document it is, what kind it is, and which copy is the current one.</p>
+
+<figure>
+  <img src="/assets/img/library-desktop.webp" width="2560" height="1800" alt="The Documents screen with search, people filters, documents needing attention, and documents grouped by person." loading="lazy" />
+  <figcaption>The Documents screen: search, people, and anything that needs attention first.</figcaption>
+</figure>
+
+<h2 id="people">People and categories</h2>
+<p>People are whoever owns documents: family members, partners, directors or staff. Add them in <strong>Settings › People &amp; categories</strong>, including people who will never sign in. Documents that don't belong to one person, like utility bills or the business's GST certificate, go in a shared group. The setup wizard names it <strong>Household</strong>, <strong>Business</strong> or <strong>General</strong>, and you can rename it in the same settings screen.</p>
+<p>Categories come pre-filled with common Indian documents for the kind of vault you chose. Each has a kind and a default print layout:</p>
+<table>
+  <thead><tr><th>Kind</th><th>Examples</th><th>Default layout</th></tr></thead>
+  <tbody>
+    <tr><td>Identity</td><td>Aadhaar, PAN card, voter ID, driving licence</td><td>ID card size</td></tr>
+    <tr><td>Identity</td><td>Passport, birth certificate</td><td>Full page</td></tr>
+    <tr><td>Recurring</td><td>Electricity, water, gas, phone and internet bills, property tax, bank statements</td><td>Full page</td></tr>
+    <tr><td>Identity</td><td>Trade, FSSAI and shop licences, rent agreements (replaced when renewed)</td><td>Full page</td></tr>
+    <tr><td>Recurring</td><td>GST returns, income tax returns</td><td>Full page</td></tr>
+    <tr><td>Other</td><td>GST and Udyam registrations, partnership deed, cancelled cheque, insurance, anything else</td><td>Full page</td></tr>
+  </tbody>
+</table>
+<p>Add, rename or remove categories any time. A category can only be removed once no documents use it.</p>
+
+<h2 id="adding">Adding a document</h2>
+<ol class="steps">
+  <li>Press <strong>Add document</strong>.</li>
+  <li>Choose whose it is and the category. The title fills in for you, such as "Ramesh's Aadhaar".</li>
+  <li>Optionally add the document number (stored encrypted and shown masked), and the issue and expiry dates.</li>
+  <li>Add files: take photos with the phone camera or choose JPEG, PNG or PDF files. For cards, add the front and the back as two files and label them.</li>
+  <li>Press <strong>Save document</strong>.</li>
+</ol>
+<p>Photos are straightened, converted (HEIC and WebP become JPEG) and resized in the browser before upload, so they upload quickly and print sharply. Password-protected PDFs are covered in <a href="/docs/printing/#locked-pdfs">Printing and locked PDFs</a>.</p>
+
+<h2 id="versions">Versions: renewals and monthly bills</h2>
+<p>A document is a slot, like "Ramesh's Passport". Each upload into it is a version.</p>
+<ul>
+  <li><strong>Renewals:</strong> when the passport is renewed, open it and press <strong>Upload new version</strong>. The new one becomes the current copy, and the old one moves to <strong>History</strong>, where you can still view and print it.</li>
+  <li><strong>Bills and statements:</strong> each version has a month. Press <strong>Add new bill</strong> every month. The newest month is always the current copy, even if you back-fill an older bill later.</li>
+</ul>
+<figure class="narrow">
+  <img src="/assets/img/bill-mobile.webp" width="780" height="1688" alt="An electricity bill on a phone showing the latest copy for November 2026." loading="lazy" />
+  <figcaption>A household electricity bill, with older months under History.</figcaption>
+</figure>
+
+<h2 id="finding">Finding documents</h2>
+<ul>
+  <li><strong>Search</strong> matches titles, people and categories, so "dad passport", "electricity" or "pan" all work.</li>
+  <li><strong>People chips</strong> under the search box narrow the list to one person.</li>
+  <li><strong>Needs attention</strong> at the top lists documents that have expired or expire within 90 days.</li>
+  <li>Document numbers are masked. Press the eye to show one, or the copy button to copy it.</li>
+</ul>
+
+<h2 id="roles">Members and roles</h2>
+<p>An admin invites people from <strong>Settings › Members</strong>. Each invite link works once and lasts 72 hours. Send it any way you like; the person picks their own password when they open it.</p>
+<table>
+  <thead><tr><th>Role</th><th>Can</th></tr></thead>
+  <tbody>
+    <tr><td>Viewer</td><td>Find, view, download and print documents.</td></tr>
+    <tr><td>Editor</td><td>Everything a viewer can, plus add, edit and delete documents, people and categories.</td></tr>
+    <tr><td>Admin</td><td>Everything an editor can, plus invite and remove members, change roles, rename the vault, send password reset links, make backups and see the activity log.</td></tr>
+  </tbody>
+</table>
+<p>Only make someone an admin if you would trust them with the physical file folder: admins can reset other people's passwords. Every member, viewers included, can keep their own <a href="/docs/2fa-codes/">2FA backup codes</a>.</p>
+
+<h2 id="activity">Activity log</h2>
+<p><strong>Settings › Activity</strong> (admins only) shows who signed in, printed, downloaded, viewed a saved PDF password, or changed anything, with the time and IP address. Actions by AI assistants appear there too.</p>
+
+<h2 id="devices">Phones and devices</h2>
+<p>Kagaz is a web app, so there is nothing to install. On a phone, add it to the home screen from the browser's share menu for one-tap access. Lost a phone? Use <strong>Settings › Account › Sign out everywhere</strong>, or ask an admin to disable the account.</p>
+      <nav class="pager" aria-label="Previous and next">
+        <a class="prev" href="/docs/configuration/"><small>Previous</small><span>Configuration</span></a>
+        <a class="next" href="/docs/printing/"><small>Next</small><span>Printing and locked PDFs</span></a>
+      </nav>
+      <p class="edit-link"><a href="https://github.com/bnap00/kagaz/blob/main/site/docs/using.html">Edit this page on GitHub</a></p>
+    </main>
+    <nav class="toc" aria-label="On this page">
+      <h4>On this page</h4>
+      <ul>
+        <li><a href="#people">People and categories</a></li>
+        <li><a href="#adding">Adding a document</a></li>
+        <li><a href="#versions">Versions: renewals and monthly bills</a></li>
+        <li><a href="#finding">Finding documents</a></li>
+        <li><a href="#roles">Members and roles</a></li>
+        <li><a href="#activity">Activity log</a></li>
+        <li><a href="#devices">Phones and devices</a></li>
+      </ul>
+    </nav>
+  </div>
+  <footer class="footer">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/icon.svg" alt="" width="24" height="24" />Kagaz</a>
+      <span>MIT licensed. Made for households and small businesses that keep the paperwork.</span>
+      <nav aria-label="Footer"><a href="/docs/">Docs</a><a href="/docs/security/">Security</a><a href="https://github.com/bnap00/kagaz">GitHub</a></nav>
+    </div>
+  </footer>
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>

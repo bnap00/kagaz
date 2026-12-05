@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>AI assistants (MCP) · Kagaz docs</title>
+  <meta name="description" content="Connect Claude and other Model Context Protocol apps to Kagaz to search documents, check expiry dates, read files and file new bills, with per-person keys and an audit trail." />
+  <meta name="theme-color" content="#f3f4f6" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#101216" media="(prefers-color-scheme: dark)" />
+  <link rel="canonical" href="https://kagaz.bnap.dev/docs/ai-assistants/" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
+  <meta property="og:title" content="AI assistants (MCP) · Kagaz docs" />
+  <meta property="og:description" content="Connect Claude and other Model Context Protocol apps to Kagaz to search documents, check expiry dates, read files and file new bills, with per-person keys and an audit trail." />
+  <meta property="og:image" content="https://kagaz.bnap.dev/assets/og.png" />
+  <link rel="stylesheet" href="/assets/site.css" />
+</head>
+<body class="docs-page">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav" id="nav">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/icon.svg" alt="" width="28" height="28" />Kagaz</a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="/#features">Features</a>
+        <a href="/#assistants">AI assistants</a>
+        <a href="/#hosting">Hosting</a>
+        <a href="/docs/" aria-current="page">Docs</a>
+      </nav>
+      <div class="nav-end">
+        <a class="gh-link" href="https://github.com/bnap00/kagaz"><svg class="icon"><use href="/assets/icons.svg#github-logo" /></svg><span>GitHub</span></a>
+        <button class="btn btn-ghost btn-sm icon-btn menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg class="icon"><use href="/assets/icons.svg#list" /></svg></button>
+      </div>
+    </div>
+  </header>
+  <div class="wrap docs">
+    <aside class="sidebar" aria-label="Documentation">
+      <h4>Documentation</h4>
+      <ul>
+          <li><a href="/docs/"><svg class="icon"><use href="/assets/icons.svg#rocket-launch" /></svg>Getting started</a></li>
+          <li><a href="/docs/install/"><svg class="icon"><use href="/assets/icons.svg#cloud" /></svg>Install and hosting</a></li>
+          <li><a href="/docs/configuration/"><svg class="icon"><use href="/assets/icons.svg#gear-six" /></svg>Configuration</a></li>
+          <li><a href="/docs/using/"><svg class="icon"><use href="/assets/icons.svg#folder-simple" /></svg>Using Kagaz</a></li>
+          <li><a href="/docs/printing/"><svg class="icon"><use href="/assets/icons.svg#printer" /></svg>Printing and locked PDFs</a></li>
+          <li><a href="/docs/2fa-codes/"><svg class="icon"><use href="/assets/icons.svg#key" /></svg>2FA backup codes</a></li>
+          <li><a href="/docs/ai-assistants/" aria-current="page"><svg class="icon"><use href="/assets/icons.svg#robot" /></svg>AI assistants (MCP)</a></li>
+          <li><a href="/docs/backups/"><svg class="icon"><use href="/assets/icons.svg#lifebuoy" /></svg>Backups and recovery</a></li>
+          <li><a href="/docs/security/"><svg class="icon"><use href="/assets/icons.svg#shield-check" /></svg>Security</a></li>
+      </ul>
+    </aside>
+    <main class="prose" id="main">
+      <details class="docs-menu">
+        <summary><svg class="icon"><use href="/assets/icons.svg#book-open-text" /></svg>AI assistants (MCP)</summary>
+        <ul>
+          <li><a href="/docs/">Getting started</a></li>
+          <li><a href="/docs/install/">Install and hosting</a></li>
+          <li><a href="/docs/configuration/">Configuration</a></li>
+          <li><a href="/docs/using/">Using Kagaz</a></li>
+          <li><a href="/docs/printing/">Printing and locked PDFs</a></li>
+          <li><a href="/docs/2fa-codes/">2FA backup codes</a></li>
+          <li><a href="/docs/ai-assistants/" aria-current="page">AI assistants (MCP)</a></li>
+          <li><a href="/docs/backups/">Backups and recovery</a></li>
+          <li><a href="/docs/security/">Security</a></li>
+        </ul>
+      </details>
+<h1>AI assistants (MCP)</h1>
+<p class="lead">Kagaz has a built-in <a href="https://modelcontextprotocol.io">Model Context Protocol</a> server. Connect Claude, or any app that supports MCP, and ask about your documents in plain language.</p>
+
+<ul>
+  <li>"Which of our documents expire in the next three months?"</li>
+  <li>"Is Meera's driving licence still valid?"</li>
+  <li>"Save the electricity bill attached to this email under the MG Road home, for November."</li>
+  <li>"Show me Dad's Aadhaar so I can check the address."</li>
+</ul>
+
+<h2 id="connect">Connect an assistant</h2>
+<ol class="steps">
+  <li>In Kagaz, open <strong>Settings › Account › AI assistants</strong> and press <strong>Connect an assistant</strong>.</li>
+  <li>Name the key (for example "Claude on my laptop") and choose what it may do:
+    <ul>
+      <li><strong>Read only:</strong> search, details, expiry dates and files.</li>
+      <li><strong>Read and add documents:</strong> also create documents and upload new copies. Only editors and admins can make these keys. No key can delete anything.</li>
+    </ul>
+  </li>
+  <li>Copy the setup for your app. The key is shown once.</li>
+</ol>
+<figure class="narrow">
+  <img src="/assets/img/mcp-connect.webp" width="948" height="834" alt="Connect an assistant dialog with a name field and the Read only or Read and add documents choices." loading="lazy" style="max-width: 440px" />
+</figure>
+
+<h3 id="claude-code">Claude Code</h3>
+<pre><code>claude mcp add --transport http kagaz https://your-kagaz/api/mcp \
+  --header "Authorization: Bearer kgz_..."</code></pre>
+
+<h3 id="desktop">Claude Desktop, Cursor and other apps</h3>
+<p>Apps that read an MCP settings file (such as <code>mcp.json</code>) take a remote server like this:</p>
+<pre><code>{
+  "mcpServers": {
+    "kagaz": {
+      "type": "http",
+      "url": "https://your-kagaz/api/mcp",
+      "headers": { "Authorization": "Bearer kgz_..." }
+    }
+  }
+}</code></pre>
+<p>If your app only supports local (stdio) servers, bridge it with <a href="https://www.npmjs.com/package/mcp-remote">mcp-remote</a>:</p>
+<pre><code>{
+  "mcpServers": {
+    "kagaz": {
+      "command": "npx",
+      "args": ["mcp-remote", "https://your-kagaz/api/mcp", "--header", "Authorization:Bearer kgz_..."]
+    }
+  }
+}</code></pre>
+
+<h3 id="url-only">Apps that only ask for a URL</h3>
+<p>Some apps, such as custom connectors on claude.ai, only accept a server address. Use the <strong>connector URL</strong> from the dialog, which has the key built in:</p>
+<pre><code>https://your-kagaz/api/mcp/k/kgz_...</code></pre>
+<div class="callout warn"><svg class="icon"><use href="/assets/icons.svg#warning" /></svg><p>Anyone with this URL can use the key, and URLs can end up in logs and browser history. Prefer the header setup where your app supports it, use a read-only key, and revoke it if the URL is ever shared.</p></div>
+<p>Your Kagaz must be reachable from the internet for hosted apps like claude.ai. Apps running on your own computer, like Claude Code or Claude Desktop, can reach a Kagaz on your home network or Tailscale.</p>
+
+<h2 id="tools">What assistants can do</h2>
+<table>
+  <thead><tr><th>Tool</th><th>Key</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><code>search_documents</code></td><td>Read</td><td>Finds documents by words in the title, person or category, with the current copy, expiry status and a link to open or print it.</td></tr>
+    <tr><td><code>get_document</code></td><td>Read</td><td>All versions of a document, with dates, notes and files. The number is masked unless the assistant asks for it.</td></tr>
+    <tr><td><code>expiring_documents</code></td><td>Read</td><td>Documents expired or expiring within a number of days (90 by default).</td></tr>
+    <tr><td><code>list_people</code></td><td>Read</td><td>People and categories, with document counts, and the name of the shared group.</td></tr>
+    <tr><td><code>get_file</code></td><td>Read</td><td>A scan as an image, or a PDF, so the assistant can read it.</td></tr>
+    <tr><td><code>create_document</code></td><td>Read and add</td><td>Creates a document for a person and category.</td></tr>
+    <tr><td><code>add_version</code></td><td>Read and add</td><td>Uploads a new copy (JPEG, PNG or PDF), with dates or the bill month. It becomes the current copy and older ones stay in history.</td></tr>
+  </tbody>
+</table>
+<p>Printing stays in Kagaz: assistants give you the document's link, and you press <strong>Print</strong> there.</p>
+
+<h2 id="privacy">Privacy and safety</h2>
+<ul>
+  <li><strong>Per-person keys.</strong> A key acts as the person who made it, with their current role. If an admin downgrades or disables someone, their keys follow immediately.</li>
+  <li><strong>Only a fingerprint is stored.</strong> Kagaz keeps a SHA-256 hash of each key, never the key itself.</li>
+  <li><strong>Masked numbers.</strong> Document numbers are masked unless the assistant explicitly asks for one, and each full-number request is logged.</li>
+  <li><strong>PDF passwords stay private.</strong> Remembered passwords are never sent over MCP. Locked PDFs are returned locked.</li>
+  <li><strong>No 2FA codes.</strong> 2FA backup codes are never available over MCP, whatever the key.</li>
+  <li><strong>No deleting.</strong> No tool can delete or overwrite documents, people or files.</li>
+  <li><strong>Everything is logged.</strong> Every tool call appears in <strong>Settings › Activity</strong> with the key's name.</li>
+  <li><strong>Revoke any time.</strong> Revoking a key in <strong>Settings › Account</strong> cuts access on the next request.</li>
+</ul>
+<p>What you send to an AI assistant is handled by that assistant's provider under its own terms. Reading a document with <code>get_file</code> sends the scan to the model, so only connect assistants you are comfortable sharing those documents with.</p>
+
+<h2 id="technical">Technical details</h2>
+<ul>
+  <li>Endpoint: <code>/api/mcp</code> on your Kagaz address, using the Streamable HTTP transport in stateless mode (JSON responses, no server-sent events).</li>
+  <li>Protocol versions: <code>2025-11-25</code>, <code>2025-06-18</code>, <code>2025-03-26</code> and <code>2024-11-05</code>.</li>
+  <li>Auth: <code>Authorization: Bearer kgz_...</code>, or the key in the path (<code>/api/mcp/k/kgz_...</code>). Failed attempts are rate limited per IP address. Requests from browsers on other origins are rejected.</li>
+  <li>Files over 8 MB are not sent to assistants. On Cloudflare's free plan, keep uploads through <code>add_version</code> to a few MB each.</li>
+</ul>
+      <nav class="pager" aria-label="Previous and next">
+        <a class="prev" href="/docs/2fa-codes/"><small>Previous</small><span>2FA backup codes</span></a>
+        <a class="next" href="/docs/backups/"><small>Next</small><span>Backups and recovery</span></a>
+      </nav>
+      <p class="edit-link"><a href="https://github.com/bnap00/kagaz/blob/main/site/docs/ai-assistants.html">Edit this page on GitHub</a></p>
+    </main>
+    <nav class="toc" aria-label="On this page">
+      <h4>On this page</h4>
+      <ul>
+        <li><a href="#connect">Connect an assistant</a></li>
+        <li><a href="#tools">What assistants can do</a></li>
+        <li><a href="#privacy">Privacy and safety</a></li>
+        <li><a href="#technical">Technical details</a></li>
+      </ul>
+    </nav>
+  </div>
+  <footer class="footer">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/icon.svg" alt="" width="24" height="24" />Kagaz</a>
+      <span>MIT licensed. Made for households and small businesses that keep the paperwork.</span>
+      <nav aria-label="Footer"><a href="/docs/">Docs</a><a href="/docs/security/">Security</a><a href="https://github.com/bnap00/kagaz">GitHub</a></nav>
+    </div>
+  </footer>
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>

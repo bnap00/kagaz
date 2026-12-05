@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Kagaz: important papers, ready to print</title>
+  <meta name="description" content="Kagaz is a free, open-source vault for the papers a household or small business keeps reaching for, plus 2FA backup codes. Organised by person, versioned, encrypted, and printable at real ID-card size from any phone or laptop." />
+  <meta name="theme-color" content="#f3f4f6" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#101216" media="(prefers-color-scheme: dark)" />
+  <link rel="canonical" href="https://kagaz.bnap.dev/" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/img/library-desktop.webp" as="image" fetchpriority="high" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Kagaz: important papers, ready to print" />
+  <meta property="og:description" content="IDs, registrations, bills and 2FA backup codes for households and small businesses. Organised, encrypted and printable from any device. Free and open source." />
+  <meta property="og:url" content="https://kagaz.bnap.dev/" />
+  <meta property="og:image" content="https://kagaz.bnap.dev/assets/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="stylesheet" href="/assets/site.css" />
+  <script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav" id="nav">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/icon.svg" alt="" width="28" height="28" />Kagaz</a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="#features">Features</a>
+        <a href="#twofa">2FA codes</a>
+        <a href="#assistants">AI assistants</a>
+        <a href="#security">Security</a>
+        <a href="#hosting">Hosting</a>
+        <a href="/docs/">Docs</a>
+      </nav>
+      <div class="nav-end">
+        <a class="gh-link" href="https://github.com/bnap00/kagaz"><svg class="icon"><use href="/assets/icons.svg#github-logo" /></svg><span>GitHub</span></a>
+        <a class="btn btn-primary btn-sm" href="/docs/install/">Get started</a>
+        <button class="btn btn-ghost btn-sm icon-btn menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg class="icon"><use href="/assets/icons.svg#list" /></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <div class="hero-text">
+          <span class="eyebrow"><svg class="icon"><use href="/assets/icons.svg#github-logo" /></svg>Free and open source</span>
+          <h1>Every important paper, one tap from the printer.</h1>
+          <p class="lede">IDs, registrations and bills for your household or small business, plus your 2FA backup codes. Organised by person, versioned, encrypted, and printable from any phone or laptop.</p>
+          <div class="hero-ctas">
+            <a class="btn btn-primary" href="/docs/install/">Get started <svg class="icon"><use href="/assets/icons.svg#arrow-right" /></svg></a>
+            <a class="btn btn-secondary" href="/docs/">Read the docs</a>
+          </div>
+        </div>
+        <div class="hero-art">
+          <div class="frame desk"><img src="/assets/img/library-desktop.webp" width="2560" height="1800" alt="Kagaz documents screen: search, people filters, documents that need attention because they expire soon, and ID cards grouped by person." /></div>
+          <div class="phone"><img src="/assets/img/library-mobile.webp" width="780" height="1688" alt="The same documents screen on a phone, with a bottom tab bar." loading="lazy" /></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="problem" style="padding-top: 32px">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <h2>The originals are in a folder at home. The copy is needed now.</h2>
+          <p>Every household and every small office has one person who keeps the papers and gets the calls. Kagaz is built for the moments that land on them.</p>
+        </div>
+        <ul class="moments">
+          <li class="reveal"><svg class="icon m-icon"><use href="/assets/icons.svg#identification-card" /></svg><q>Dad's Aadhaar, front and back on one page, two copies.</q><span>ID cards print at real card size, like a photocopy.</span></li>
+          <li class="reveal" style="--i: 1"><svg class="icon m-icon"><use href="/assets/icons.svg#receipt" /></svg><q>The GST certificate and last month's electricity bill, for the bank.</q><span>Registrations sit next to bills, and the newest bill is always on top.</span></li>
+          <li class="reveal" style="--i: 2"><svg class="icon m-icon"><use href="/assets/icons.svg#clock-counter-clockwise" /></svg><q>The renewed passport, not the expired one.</q><span>New versions replace old ones, and history is kept.</span></li>
+          <li class="reveal" style="--i: 3"><svg class="icon m-icon"><use href="/assets/icons.svg#lock-key" /></svg><q>The e-Aadhaar PDF whose password nobody remembers.</q><span>Enter it once. After that it just prints.</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="features" style="padding-top: 48px">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <h2>Find it, pick it, print it.</h2>
+          <p>Search by person or by what you need. Add anything to the print tray and send it all to any USB or Wi-Fi printer as one job.</p>
+        </div>
+        <div class="bento">
+          <article class="tile t-tray reveal">
+            <div class="tile-copy">
+              <h3><svg class="icon"><use href="/assets/icons.svg#printer" /></svg>One tray, one print job</h3>
+              <p>Collect documents from anywhere, choose card or full-page layout and the number of copies. Phones print through AirPrint or Android's print service, and computers open the normal print dialog.</p>
+            </div>
+            <div class="tile-media"><img src="/assets/img/print-desktop.webp" width="2560" height="1800" alt="Print tray with Ramesh's Aadhaar at ID card size, two copies, and an electricity bill at full page, one copy." loading="lazy" /></div>
+          </article>
+          <article class="tile t-card reveal" style="--i: 1">
+            <div class="tile-copy">
+              <h3><svg class="icon"><use href="/assets/icons.svg#identification-card" /></svg>Real card size</h3>
+              <p>Front and back at 85.6 × 54 mm on one A4 sheet, ready to self-attest.</p>
+            </div>
+            <div class="tile-media"><img src="/assets/img/card-print.webp" width="900" height="1273" alt="A printed A4 page with the front and back of a sample ID card at actual size." loading="lazy" /></div>
+          </article>
+          <article class="tile t-unlock reveal">
+            <div class="tile-copy">
+              <h3><svg class="icon"><use href="/assets/icons.svg#lock-key" /></svg>Locked PDFs, handled once</h3>
+              <p>e-Aadhaar, e-PAN and bank statements come with passwords. Kagaz checks the password in your browser, then saves a printable copy or remembers it, encrypted.</p>
+            </div>
+            <div class="tile-media"><img src="/assets/img/unlock.webp" width="960" height="1210" alt="Unlock PDF dialog with two choices: save an unlocked copy, or keep it locked and remember the password." loading="lazy" /></div>
+          </article>
+          <article class="tile t-versions reveal" style="--i: 1">
+            <div class="tile-copy">
+              <h3><svg class="icon"><use href="/assets/icons.svg#clock-counter-clockwise" /></svg>Versions, not overwrites</h3>
+              <p>Upload the renewed passport or this month's bill. The newest becomes the copy you print, and older ones stay in history.</p>
+              <div class="chips"><span class="chip">Expiry reminders</span><span class="chip">Masked numbers</span><span class="chip">Camera upload</span></div>
+            </div>
+            <div class="tile-media"><img src="/assets/img/bill-mobile.webp" width="780" height="1688" alt="An electricity bill on a phone, with the latest copy for November 2026 and an Add new bill button." loading="lazy" /></div>
+          </article>
+          <article class="tile t-family reveal">
+            <div class="tile-copy">
+              <h3><svg class="icon"><use href="/assets/icons.svg#users-three" /></svg>Your family or your team, one vault</h3>
+              <p>A setup wizard starts you off as a household, a small business or just you. Invite parents, partners or the accountant with a link. Admins manage members, editors add documents, viewers find and print.</p>
+              <div class="chips"><span class="chip">Invite links</span><span class="chip">Three roles</span><span class="chip">Activity log</span></div>
+            </div>
+            <div class="tile-media"><img src="/assets/img/members.webp" width="1400" height="1130" alt="Members settings with an invite link and members with their roles." loading="lazy" /></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="twofa">
+      <div class="wrap assist">
+        <div class="assist-copy reveal">
+          <span class="eyebrow">2FA backup codes</span>
+          <h2>Keep the way back in somewhere else.</h2>
+          <p>Backup codes for Google, Microsoft or GitHub usually end up in the same password manager or cloud drive as the password, or on the phone you just lost. Kagaz keeps them apart, on a server you control, and on paper.</p>
+          <ul class="prompts points">
+            <li>Private to you, or shared with admins so the family or business can still get in.</li>
+            <li>Hidden until you enter your password again, and never shown to AI assistants.</li>
+            <li>Paste them as they come, print one sheet, and cross codes off as you use them.</li>
+          </ul>
+          <a class="btn btn-secondary" href="/docs/2fa-codes/">How 2FA codes work <svg class="icon"><use href="/assets/icons.svg#arrow-right" /></svg></a>
+        </div>
+        <div class="assist-media twofa-media reveal" style="--i: 1">
+          <img src="/assets/img/twofa-print.webp" width="1800" height="1400" alt="A printed sheet of 2FA backup codes for GitHub and Google, with a tick box beside every code." loading="lazy" />
+        </div>
+      </div>
+    </section>
+
+    <section class="section assist-section" id="assistants">
+      <div class="wrap assist">
+        <div class="assist-media reveal">
+          <img src="/assets/img/mcp-connect.webp" width="948" height="834" alt="Connect an assistant dialog: name the key and choose Read only, or Read and add documents." loading="lazy" />
+        </div>
+        <div class="assist-copy reveal" style="--i: 1">
+          <span class="eyebrow">MCP built in</span>
+          <h2>Ask Claude where Mom's PAN card is.</h2>
+          <p>Kagaz speaks the Model Context Protocol, so Claude and other MCP apps can search your documents, check what's expiring, and file new bills you hand them. 2FA codes are never shared with them.</p>
+          <ul class="prompts">
+            <li>Which of our documents expire in the next three months?</li>
+            <li>Save this electricity bill from my email under the MG Road home.</li>
+            <li>Get Ramesh's passport, I need the number for the visa form.</li>
+          </ul>
+          <p class="fine-print">Each person creates their own key, read-only or read and add. Numbers stay masked unless asked for, PDF passwords are never shared, and every call is in the activity log.</p>
+          <a class="btn btn-secondary" href="/docs/ai-assistants/">Connect an assistant <svg class="icon"><use href="/assets/icons.svg#arrow-right" /></svg></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="security">
+      <div class="wrap trust">
+        <div class="intro reveal">
+          <h2>Secure by default. Never locked out.</h2>
+          <p>Every file is encrypted with its own key before it is stored, and sign-in passwords are stretched in your browser. But a forgotten password is an emergency, not a lesson, so there are three ways back in.</p>
+          <a class="btn btn-secondary" href="/docs/security/">How security works</a>
+        </div>
+        <div class="ladder">
+          <div class="rung reveal"><span class="badge"><svg class="icon"><use href="/assets/icons.svg#key" /></svg></span><div><h3>Recovery codes</h3><p>Ten one-time codes for each person. Print them and keep them with the physical papers.</p></div></div>
+          <div class="rung reveal" style="--i: 1"><span class="badge"><svg class="icon"><use href="/assets/icons.svg#user-plus" /></svg></span><div><h3>Reset link from an admin</h3><p>Another admin can send you a one-time link from Settings.</p></div></div>
+          <div class="rung reveal" style="--i: 2"><span class="badge"><svg class="icon"><use href="/assets/icons.svg#terminal-window" /></svg></span><div><h3>One command on the server</h3><p>Whoever hosts Kagaz can make a reset link from the command line.</p></div></div>
+          <p class="ladder-label reveal" style="--i: 3">Plus passphrase-encrypted backups you can restore anywhere, or open with no Kagaz at all.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="hosting" style="padding-top: 32px">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <h2>Free to host, wherever you like.</h2>
+          <p>One small app with no subscription. Pick the setup that matches how you work.</p>
+        </div>
+        <div class="hosts">
+          <article class="host featured reveal">
+            <div class="host-top"><svg class="icon"><use href="/assets/icons.svg#cloud" /></svg><h3>Cloudflare, free plan</h3><span class="tag">Easiest</span></div>
+            <p>One-click deploy. Records in D1, encrypted files in R2, live on a workers.dev address or your own domain.</p>
+            <p class="needs">Needs: a Cloudflare account.</p>
+            <div class="actions"><a class="btn btn-primary btn-sm" href="/docs/install/#cloudflare">Deploy guide</a></div>
+          </article>
+          <article class="host reveal" style="--i: 1">
+            <div class="host-top"><svg class="icon"><use href="/assets/icons.svg#house-line" /></svg><h3>Home server or Raspberry Pi</h3></div>
+            <p>A single Docker container with everything on your own disk. Add Tailscale or a Cloudflare Tunnel to reach it from anywhere.</p>
+            <p class="needs">Needs: Docker.</p>
+            <div class="actions"><a class="btn btn-secondary btn-sm" href="/docs/install/#docker">Docker guide</a></div>
+          </article>
+          <article class="host reveal">
+            <div class="host-top"><svg class="icon"><use href="/assets/icons.svg#hard-drives" /></svg><h3>A free cloud VM</h3></div>
+            <p>Run the same container on an always-free VM, with Caddy for automatic HTTPS.</p>
+            <p class="needs">Needs: a VM and a domain.</p>
+            <div class="actions"><a class="btn btn-secondary btn-sm" href="/docs/install/#vm">VM guide</a></div>
+          </article>
+          <article class="host reveal" style="--i: 1">
+            <div class="host-top"><svg class="icon"><use href="/assets/icons.svg#database" /></svg><h3>Any container host</h3></div>
+            <p>Stateless hosting: the database lives in Turso and files in R2 or Backblaze B2, so redeploys lose nothing.</p>
+            <p class="needs">Needs: Turso and an S3-compatible bucket.</p>
+            <div class="actions"><a class="btn btn-secondary btn-sm" href="/docs/install/#stateless">Container guide</a></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quickstart" style="padding-top: 0">
+      <div class="wrap">
+        <div class="quick reveal" data-tabs>
+          <div class="quick-tabs" role="tablist" aria-label="Quick start">
+            <button role="tab" aria-selected="true" aria-controls="qs-cf" id="tab-cf">Cloudflare</button>
+            <button role="tab" aria-selected="false" aria-controls="qs-docker" id="tab-docker" tabindex="-1">Docker</button>
+          </div>
+          <div role="tabpanel" id="qs-cf" aria-labelledby="tab-cf">
+<pre><code><span class="p">$ </span>git clone https://github.com/bnap00/kagaz && cd kagaz && npm install
+<span class="p">$ </span>npx wrangler login
+<span class="p">$ </span>npx wrangler secret put MASTER_KEY   <span class="c"># paste: openssl rand -base64 32</span>
+<span class="p">$ </span>npm run build && npm run deploy     <span class="c"># creates D1 + R2 on first deploy</span></code></pre>
+            <p class="note">Keep a copy of MASTER_KEY somewhere safe. <a href="/docs/install/#cloudflare">Full Cloudflare guide</a></p>
+          </div>
+          <div role="tabpanel" id="qs-docker" aria-labelledby="tab-docker" hidden>
+<pre><code><span class="p">$ </span>git clone https://github.com/bnap00/kagaz && cd kagaz
+<span class="p">$ </span>cp docker.env.example .env
+<span class="p">$ </span>echo "MASTER_KEY=$(openssl rand -base64 32)" >> .env   <span class="c"># back this up</span>
+<span class="p">$ </span>docker compose up -d                                  <span class="c"># http://localhost:8080</span></code></pre>
+            <p class="note">The first person to sign up becomes the admin. <a href="/docs/install/#docker">Full Docker guide</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq" style="padding-top: 32px">
+      <div class="wrap faq">
+        <div class="reveal">
+          <h2>Questions people ask</h2>
+        </div>
+        <div class="faq-list">
+          <details><summary>Does it cost anything?<svg class="icon"><use href="/assets/icons.svg#plus" /></svg></summary><p>No. Kagaz is MIT licensed, and a household or small-business vault fits comfortably in Cloudflare's free plan or on a computer you already own. Free tiers change, so check the current limits of whichever host you pick.</p></details>
+          <details><summary>Is it only for families?<svg class="icon"><use href="/assets/icons.svg#plus" /></svg></summary><p>No. The setup wizard asks whether it's for a household, a small business or just you, and starts with matching categories: GST and Udyam registrations, trade and FSSAI licences, partners' KYC and business bills for a business. People can be family members, partners or staff, and you can rename or add anything later.</p></details>
+          <details><summary>Why keep 2FA backup codes here and not in my password manager?<svg class="icon"><use href="/assets/icons.svg#plus" /></svg></summary><p>Because the codes exist for the day something else fails. If they sit in the same password manager or cloud drive as the password, one breach or one lockout takes both. In Kagaz they're a separate system with its own sign-in, private to you, hidden until you re-enter your password, and printable for the paper file.</p></details>
+          <details><summary>Can my parents use it on their phones?<svg class="icon"><use href="/assets/icons.svg#plus" /></svg></summary><p>Yes. It is a web app that works in any phone browser, with large tap targets and a bottom tab bar. They can take photos of documents with the camera and print through AirPrint or Android's print service.</p></details>
+          <details><summary>How do I print to a USB printer from my phone?<svg class="icon"><use href="/assets/icons.svg#plus" /></svg></summary><p>Kagaz builds a PDF and hands it to your device's print system, so any printer your phone or computer can already reach will work. For a USB-only printer, print from the computer it is plugged into, or share it on your network from that computer.</p></details>
+          <details><summary>What if someone forgets their password?<svg class="icon"><use href="/assets/icons.svg#plus" /></svg></summary><p>Use a recovery code, ask an admin for a reset link, or have whoever runs the server create one. Passwords only protect sign-in, they don't encrypt the files, which is why they can be reset safely.</p></details>
+          <details><summary>Is it end-to-end encrypted?<svg class="icon"><use href="/assets/icons.svg#plus" /></svg></summary><p>No, on purpose. Files are encrypted at rest with a master key held by your server, so a leaked bucket or disk is useless, but the server itself can read documents. That trade-off is what allows password resets and sharing with everyone you invite. Host it somewhere you trust.</p></details>
+          <details><summary>Has the security been audited?<svg class="icon"><use href="/assets/icons.svg#plus" /></svg></summary><p>Not yet. Kagaz is young (version 0.x) and has not had an independent security review. The design is documented openly in the security guide, and reports are welcome through a private GitHub security advisory.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top: 24px">
+      <div class="wrap">
+        <div class="closing reveal">
+          <div>
+            <h2>Set it up once. Stop hunting for papers.</h2>
+            <p>About fifteen minutes on Cloudflare's free plan. A short setup wizard gets your household or business ready.</p>
+          </div>
+          <div class="hero-ctas">
+            <a class="btn btn-primary" href="/docs/install/">Get started <svg class="icon"><use href="/assets/icons.svg#arrow-right" /></svg></a>
+            <a class="btn btn-secondary" href="/docs/">Read the docs</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/icon.svg" alt="" width="24" height="24" />Kagaz</a>
+      <span>MIT licensed. Made for households and small businesses that keep the paperwork.</span>
+      <nav aria-label="Footer">
+        <a href="/docs/">Docs</a>
+        <a href="/docs/2fa-codes/">2FA codes</a>
+        <a href="/docs/ai-assistants/">AI assistants</a>
+        <a href="/docs/security/">Security</a>
+        <a href="https://github.com/bnap00/kagaz">GitHub</a>
+        <a href="https://github.com/bnap00/kagaz/blob/main/LICENSE">License</a>
+      </nav>
+    </div>
+  </footer>
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>

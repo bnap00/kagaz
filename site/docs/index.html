@@ -1,0 +1,51 @@
+<!-- title: Getting started -->
+<!-- description: What Kagaz is, what you need to run it, and the first things to do after installing it. -->
+<h1>Getting started</h1>
+<p class="lead">Kagaz keeps digital copies of the papers a household or small business keeps reaching for, organised by person and category, with every older version kept, and prints them at the right size from any device.</p>
+
+<h2 id="what-you-get">What you get</h2>
+<ul>
+  <li><strong>One place for your papers:</strong> Aadhaar, PAN, passports, voter ID, driving licences, GST and Udyam registrations, trade licences, electricity and phone bills, statements and insurance. The setup wizard picks categories for a household, a small business or just you.</li>
+  <li><strong>Versions:</strong> a renewed passport becomes the current copy, and the old one moves to history. Bills keep one copy per month.</li>
+  <li><strong>Printing:</strong> a print tray that combines documents into one job, with ID cards at real size (85.6 × 54 mm).</li>
+  <li><strong>Password-protected PDFs:</strong> enter the password once, and the document prints from then on.</li>
+  <li><strong>2FA backup codes:</strong> kept private, hidden until you re-enter your password, and printed on one sheet for your paper file.</li>
+  <li><strong>Accounts and roles:</strong> invite links, three roles, and an activity log.</li>
+  <li><strong>AI assistants:</strong> a built-in MCP server, so Claude and similar apps can search and file documents for you.</li>
+  <li><strong>Recoverable security:</strong> files are encrypted at rest, and forgotten passwords can always be reset.</li>
+</ul>
+
+<h2 id="choose">Choose where to run it</h2>
+<p>Kagaz is one small app. It needs a database and somewhere to keep files, and every option below has a free way to provide both.</p>
+<table>
+  <thead><tr><th>Option</th><th>Good for</th><th>You need</th></tr></thead>
+  <tbody>
+    <tr><td><a href="/docs/install/#cloudflare">Cloudflare (free plan)</a></td><td>Most households and small businesses. Nothing to maintain.</td><td>A Cloudflare account</td></tr>
+    <tr><td><a href="/docs/install/#docker">Home server or Pi</a></td><td>Keeping everything on your own hardware</td><td>Docker</td></tr>
+    <tr><td><a href="/docs/install/#vm">Free cloud VM</a></td><td>An always-on server you control</td><td>A VM, Docker and a domain</td></tr>
+    <tr><td><a href="/docs/install/#stateless">Container host</a></td><td>Platforms that may restart your app at any time</td><td>Turso and an S3-compatible bucket</td></tr>
+  </tbody>
+</table>
+<p>Not sure? Start with Cloudflare. You can move to any other option later with a <a href="/docs/backups/#moving">backup and restore</a>.</p>
+
+<h2 id="first-steps">First steps after installing</h2>
+<ol class="steps">
+  <li><strong>Run the setup wizard.</strong> Open your Kagaz address, choose household, small business or just me, name the vault, list the people whose papers you keep, and create your account. The first person becomes the admin.</li>
+  <li><strong>Save your recovery codes.</strong> You get ten one-time codes. Print them and keep them with your physical documents.</li>
+  <li><strong>Check people and categories.</strong> In <strong>Settings › People &amp; categories</strong>, add anyone you missed, including people who will never sign in, like grandparents or a former partner.</li>
+  <li><strong>Add your first document.</strong> Press <strong>Add document</strong>, pick the person and category, and take a photo or choose a file. Add the back of an ID card as a second file.</li>
+  <li><strong>Invite others.</strong> In <strong>Settings › Members</strong>, create an invite link for each person and send it on WhatsApp or email.</li>
+  <li><strong>Add your 2FA backup codes.</strong> Open <strong>2FA codes</strong>, paste the codes for your important accounts, and print the sheet.</li>
+  <li><strong>Make a backup.</strong> In <strong>Settings › Backup</strong>, download an encrypted backup and keep it somewhere other than the server.</li>
+</ol>
+
+<div class="callout"><svg class="icon"><use href="/assets/icons.svg#info" /></svg><p>Kagaz is young (version 0.x) and has not had an independent security review yet. Read <a href="/docs/security/">how security works</a> to decide whether it fits your needs.</p></div>
+
+<h2 id="next">Where to next</h2>
+<div class="cards">
+  <a href="/docs/install/"><strong><svg class="icon"><use href="/assets/icons.svg#cloud" /></svg>Install and hosting</strong><span>Step-by-step guides for every option.</span></a>
+  <a href="/docs/using/"><strong><svg class="icon"><use href="/assets/icons.svg#folder-simple" /></svg>Using Kagaz</strong><span>People, categories, versions and roles.</span></a>
+  <a href="/docs/printing/"><strong><svg class="icon"><use href="/assets/icons.svg#printer" /></svg>Printing and locked PDFs</strong><span>Card size, phones, and e-Aadhaar passwords.</span></a>
+  <a href="/docs/2fa-codes/"><strong><svg class="icon"><use href="/assets/icons.svg#shield-check" /></svg>2FA backup codes</strong><span>Keep and print them apart from your password manager.</span></a>
+  <a href="/docs/ai-assistants/"><strong><svg class="icon"><use href="/assets/icons.svg#robot" /></svg>AI assistants</strong><span>Connect Claude and other MCP apps.</span></a>
+</div>

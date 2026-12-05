@@ -1,0 +1,71 @@
+{
+  "name": "kagaz",
+  "version": "0.3.0",
+  "description": "Self-hosted document vault for households and small businesses: IDs, registrations and bills versioned, encrypted, one tap from the printer, plus 2FA backup codes kept apart from your password manager.",
+  "license": "MIT",
+  "homepage": "https://kagaz.bnap.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bnap00/kagaz.git"
+  },
+  "bugs": {
+    "url": "https://github.com/bnap00/kagaz/issues"
+  },
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:server": "tsx watch server/node/index.ts",
+    "dev:web": "vite",
+    "dev:worker": "vite build && wrangler dev",
+    "build": "vite build",
+    "build:node": "vite build && tsc -p tsconfig.server.json",
+    "deploy": "wrangler deploy",
+    "start": "node dist/node/server/node/index.js",
+    "cli": "node dist/node/server/node/cli.js",
+    "typecheck": "tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.worker.json --noEmit && tsc -p tsconfig.web.json --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "site:build": "node site/build-docs.mjs",
+    "site:deploy": "node site/build-docs.mjs && wrangler deploy -c site/wrangler.jsonc"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "@libsql/client": "^0.15.0",
+    "aws4fetch": "^1.0.20",
+    "fflate": "^0.8.2",
+    "hono": "^4.10.0",
+    "pdf-lib": "^1.17.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261203.1",
+    "@fontsource-variable/geist": "^5.3.0",
+    "@phosphor-icons/react": "^2.1.10",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "pdfjs-dist": "^6.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "~5.9.3",
+    "vite": "^8.0.0",
+    "wrangler": "^4.171.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "MASTER_KEY": {
+        "description": "Encrypts every stored file. Generate one with `openssl rand -base64 32` and **keep a copy somewhere safe** (password manager or printed): without it, stored files can't be decrypted."
+      },
+      "DB": {
+        "description": "D1 database for people, documents and accounts."
+      },
+      "FILES": {
+        "description": "R2 bucket for the encrypted document files."
+      }
+    }
+  }
+}

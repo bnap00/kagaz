@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Getting started · Kagaz docs</title>
+  <meta name="description" content="What Kagaz is, what you need to run it, and the first things to do after installing it." />
+  <meta name="theme-color" content="#f3f4f6" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#101216" media="(prefers-color-scheme: dark)" />
+  <link rel="canonical" href="https://kagaz.bnap.dev/docs/" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
+  <meta property="og:title" content="Getting started · Kagaz docs" />
+  <meta property="og:description" content="What Kagaz is, what you need to run it, and the first things to do after installing it." />
+  <meta property="og:image" content="https://kagaz.bnap.dev/assets/og.png" />
+  <link rel="stylesheet" href="/assets/site.css" />
+</head>
+<body class="docs-page">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav" id="nav">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/icon.svg" alt="" width="28" height="28" />Kagaz</a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="/#features">Features</a>
+        <a href="/#assistants">AI assistants</a>
+        <a href="/#hosting">Hosting</a>
+        <a href="/docs/" aria-current="page">Docs</a>
+      </nav>
+      <div class="nav-end">
+        <a class="gh-link" href="https://github.com/bnap00/kagaz"><svg class="icon"><use href="/assets/icons.svg#github-logo" /></svg><span>GitHub</span></a>
+        <button class="btn btn-ghost btn-sm icon-btn menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg class="icon"><use href="/assets/icons.svg#list" /></svg></button>
+      </div>
+    </div>
+  </header>
+  <div class="wrap docs">
+    <aside class="sidebar" aria-label="Documentation">
+      <h4>Documentation</h4>
+      <ul>
+          <li><a href="/docs/" aria-current="page"><svg class="icon"><use href="/assets/icons.svg#rocket-launch" /></svg>Getting started</a></li>
+          <li><a href="/docs/install/"><svg class="icon"><use href="/assets/icons.svg#cloud" /></svg>Install and hosting</a></li>
+          <li><a href="/docs/configuration/"><svg class="icon"><use href="/assets/icons.svg#gear-six" /></svg>Configuration</a></li>
+          <li><a href="/docs/using/"><svg class="icon"><use href="/assets/icons.svg#folder-simple" /></svg>Using Kagaz</a></li>
+          <li><a href="/docs/printing/"><svg class="icon"><use href="/assets/icons.svg#printer" /></svg>Printing and locked PDFs</a></li>
+          <li><a href="/docs/2fa-codes/"><svg class="icon"><use href="/assets/icons.svg#key" /></svg>2FA backup codes</a></li>
+          <li><a href="/docs/ai-assistants/"><svg class="icon"><use href="/assets/icons.svg#robot" /></svg>AI assistants (MCP)</a></li>
+          <li><a href="/docs/backups/"><svg class="icon"><use href="/assets/icons.svg#lifebuoy" /></svg>Backups and recovery</a></li>
+          <li><a href="/docs/security/"><svg class="icon"><use href="/assets/icons.svg#shield-check" /></svg>Security</a></li>
+      </ul>
+    </aside>
+    <main class="prose" id="main">
+      <details class="docs-menu">
+        <summary><svg class="icon"><use href="/assets/icons.svg#book-open-text" /></svg>Getting started</summary>
+        <ul>
+          <li><a href="/docs/" aria-current="page">Getting started</a></li>
+          <li><a href="/docs/install/">Install and hosting</a></li>
+          <li><a href="/docs/configuration/">Configuration</a></li>
+          <li><a href="/docs/using/">Using Kagaz</a></li>
+          <li><a href="/docs/printing/">Printing and locked PDFs</a></li>
+          <li><a href="/docs/2fa-codes/">2FA backup codes</a></li>
+          <li><a href="/docs/ai-assistants/">AI assistants (MCP)</a></li>
+          <li><a href="/docs/backups/">Backups and recovery</a></li>
+          <li><a href="/docs/security/">Security</a></li>
+        </ul>
+      </details>
+<h1>Getting started</h1>
+<p class="lead">Kagaz keeps digital copies of the papers a household or small business keeps reaching for, organised by person and category, with every older version kept, and prints them at the right size from any device.</p>
+
+<h2 id="what-you-get">What you get</h2>
+<ul>
+  <li><strong>One place for your papers:</strong> Aadhaar, PAN, passports, voter ID, driving licences, GST and Udyam registrations, trade licences, electricity and phone bills, statements and insurance. The setup wizard picks categories for a household, a small business or just you.</li>
+  <li><strong>Versions:</strong> a renewed passport becomes the current copy, and the old one moves to history. Bills keep one copy per month.</li>
+  <li><strong>Printing:</strong> a print tray that combines documents into one job, with ID cards at real size (85.6 × 54 mm).</li>
+  <li><strong>Password-protected PDFs:</strong> enter the password once, and the document prints from then on.</li>
+  <li><strong>2FA backup codes:</strong> kept private, hidden until you re-enter your password, and printed on one sheet for your paper file.</li>
+  <li><strong>Accounts and roles:</strong> invite links, three roles, and an activity log.</li>
+  <li><strong>AI assistants:</strong> a built-in MCP server, so Claude and similar apps can search and file documents for you.</li>
+  <li><strong>Recoverable security:</strong> files are encrypted at rest, and forgotten passwords can always be reset.</li>
+</ul>
+
+<h2 id="choose">Choose where to run it</h2>
+<p>Kagaz is one small app. It needs a database and somewhere to keep files, and every option below has a free way to provide both.</p>
+<table>
+  <thead><tr><th>Option</th><th>Good for</th><th>You need</th></tr></thead>
+  <tbody>
+    <tr><td><a href="/docs/install/#cloudflare">Cloudflare (free plan)</a></td><td>Most households and small businesses. Nothing to maintain.</td><td>A Cloudflare account</td></tr>
+    <tr><td><a href="/docs/install/#docker">Home server or Pi</a></td><td>Keeping everything on your own hardware</td><td>Docker</td></tr>
+    <tr><td><a href="/docs/install/#vm">Free cloud VM</a></td><td>An always-on server you control</td><td>A VM, Docker and a domain</td></tr>
+    <tr><td><a href="/docs/install/#stateless">Container host</a></td><td>Platforms that may restart your app at any time</td><td>Turso and an S3-compatible bucket</td></tr>
+  </tbody>
+</table>
+<p>Not sure? Start with Cloudflare. You can move to any other option later with a <a href="/docs/backups/#moving">backup and restore</a>.</p>
+
+<h2 id="first-steps">First steps after installing</h2>
+<ol class="steps">
+  <li><strong>Run the setup wizard.</strong> Open your Kagaz address, choose household, small business or just me, name the vault, list the people whose papers you keep, and create your account. The first person becomes the admin.</li>
+  <li><strong>Save your recovery codes.</strong> You get ten one-time codes. Print them and keep them with your physical documents.</li>
+  <li><strong>Check people and categories.</strong> In <strong>Settings › People &amp; categories</strong>, add anyone you missed, including people who will never sign in, like grandparents or a former partner.</li>
+  <li><strong>Add your first document.</strong> Press <strong>Add document</strong>, pick the person and category, and take a photo or choose a file. Add the back of an ID card as a second file.</li>
+  <li><strong>Invite others.</strong> In <strong>Settings › Members</strong>, create an invite link for each person and send it on WhatsApp or email.</li>
+  <li><strong>Add your 2FA backup codes.</strong> Open <strong>2FA codes</strong>, paste the codes for your important accounts, and print the sheet.</li>
+  <li><strong>Make a backup.</strong> In <strong>Settings › Backup</strong>, download an encrypted backup and keep it somewhere other than the server.</li>
+</ol>
+
+<div class="callout"><svg class="icon"><use href="/assets/icons.svg#info" /></svg><p>Kagaz is young (version 0.x) and has not had an independent security review yet. Read <a href="/docs/security/">how security works</a> to decide whether it fits your needs.</p></div>
+
+<h2 id="next">Where to next</h2>
+<div class="cards">
+  <a href="/docs/install/"><strong><svg class="icon"><use href="/assets/icons.svg#cloud" /></svg>Install and hosting</strong><span>Step-by-step guides for every option.</span></a>
+  <a href="/docs/using/"><strong><svg class="icon"><use href="/assets/icons.svg#folder-simple" /></svg>Using Kagaz</strong><span>People, categories, versions and roles.</span></a>
+  <a href="/docs/printing/"><strong><svg class="icon"><use href="/assets/icons.svg#printer" /></svg>Printing and locked PDFs</strong><span>Card size, phones, and e-Aadhaar passwords.</span></a>
+  <a href="/docs/2fa-codes/"><strong><svg class="icon"><use href="/assets/icons.svg#shield-check" /></svg>2FA backup codes</strong><span>Keep and print them apart from your password manager.</span></a>
+  <a href="/docs/ai-assistants/"><strong><svg class="icon"><use href="/assets/icons.svg#robot" /></svg>AI assistants</strong><span>Connect Claude and other MCP apps.</span></a>
+</div>
+      <nav class="pager" aria-label="Previous and next">
+        
+        <a class="next" href="/docs/install/"><small>Next</small><span>Install and hosting</span></a>
+      </nav>
+      <p class="edit-link"><a href="https://github.com/bnap00/kagaz/blob/main/site/docs/index.html">Edit this page on GitHub</a></p>
+    </main>
+    <nav class="toc" aria-label="On this page">
+      <h4>On this page</h4>
+      <ul>
+        <li><a href="#what-you-get">What you get</a></li>
+        <li><a href="#choose">Choose where to run it</a></li>
+        <li><a href="#first-steps">First steps after installing</a></li>
+        <li><a href="#next">Where to next</a></li>
+      </ul>
+    </nav>
+  </div>
+  <footer class="footer">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/icon.svg" alt="" width="24" height="24" />Kagaz</a>
+      <span>MIT licensed. Made for households and small businesses that keep the paperwork.</span>
+      <nav aria-label="Footer"><a href="/docs/">Docs</a><a href="/docs/security/">Security</a><a href="https://github.com/bnap00/kagaz">GitHub</a></nav>
+    </div>
+  </footer>
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>

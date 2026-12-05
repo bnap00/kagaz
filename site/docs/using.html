@@ -1,0 +1,72 @@
+<!-- title: Using Kagaz -->
+<!-- description: People, categories, adding documents from a phone, versions for renewals and monthly bills, search, expiry reminders, roles and the activity log. -->
+<h1>Using Kagaz</h1>
+<p class="lead">Kagaz is organised the way people think about their papers: whose document it is, what kind it is, and which copy is the current one.</p>
+
+<figure>
+  <img src="/assets/img/library-desktop.webp" width="2560" height="1800" alt="The Documents screen with search, people filters, documents needing attention, and documents grouped by person." loading="lazy" />
+  <figcaption>The Documents screen: search, people, and anything that needs attention first.</figcaption>
+</figure>
+
+<h2 id="people">People and categories</h2>
+<p>People are whoever owns documents: family members, partners, directors or staff. Add them in <strong>Settings › People &amp; categories</strong>, including people who will never sign in. Documents that don't belong to one person, like utility bills or the business's GST certificate, go in a shared group. The setup wizard names it <strong>Household</strong>, <strong>Business</strong> or <strong>General</strong>, and you can rename it in the same settings screen.</p>
+<p>Categories come pre-filled with common Indian documents for the kind of vault you chose. Each has a kind and a default print layout:</p>
+<table>
+  <thead><tr><th>Kind</th><th>Examples</th><th>Default layout</th></tr></thead>
+  <tbody>
+    <tr><td>Identity</td><td>Aadhaar, PAN card, voter ID, driving licence</td><td>ID card size</td></tr>
+    <tr><td>Identity</td><td>Passport, birth certificate</td><td>Full page</td></tr>
+    <tr><td>Recurring</td><td>Electricity, water, gas, phone and internet bills, property tax, bank statements</td><td>Full page</td></tr>
+    <tr><td>Identity</td><td>Trade, FSSAI and shop licences, rent agreements (replaced when renewed)</td><td>Full page</td></tr>
+    <tr><td>Recurring</td><td>GST returns, income tax returns</td><td>Full page</td></tr>
+    <tr><td>Other</td><td>GST and Udyam registrations, partnership deed, cancelled cheque, insurance, anything else</td><td>Full page</td></tr>
+  </tbody>
+</table>
+<p>Add, rename or remove categories any time. A category can only be removed once no documents use it.</p>
+
+<h2 id="adding">Adding a document</h2>
+<ol class="steps">
+  <li>Press <strong>Add document</strong>.</li>
+  <li>Choose whose it is and the category. The title fills in for you, such as "Ramesh's Aadhaar".</li>
+  <li>Optionally add the document number (stored encrypted and shown masked), and the issue and expiry dates.</li>
+  <li>Add files: take photos with the phone camera or choose JPEG, PNG or PDF files. For cards, add the front and the back as two files and label them.</li>
+  <li>Press <strong>Save document</strong>.</li>
+</ol>
+<p>Photos are straightened, converted (HEIC and WebP become JPEG) and resized in the browser before upload, so they upload quickly and print sharply. Password-protected PDFs are covered in <a href="/docs/printing/#locked-pdfs">Printing and locked PDFs</a>.</p>
+
+<h2 id="versions">Versions: renewals and monthly bills</h2>
+<p>A document is a slot, like "Ramesh's Passport". Each upload into it is a version.</p>
+<ul>
+  <li><strong>Renewals:</strong> when the passport is renewed, open it and press <strong>Upload new version</strong>. The new one becomes the current copy, and the old one moves to <strong>History</strong>, where you can still view and print it.</li>
+  <li><strong>Bills and statements:</strong> each version has a month. Press <strong>Add new bill</strong> every month. The newest month is always the current copy, even if you back-fill an older bill later.</li>
+</ul>
+<figure class="narrow">
+  <img src="/assets/img/bill-mobile.webp" width="780" height="1688" alt="An electricity bill on a phone showing the latest copy for November 2026." loading="lazy" />
+  <figcaption>A household electricity bill, with older months under History.</figcaption>
+</figure>
+
+<h2 id="finding">Finding documents</h2>
+<ul>
+  <li><strong>Search</strong> matches titles, people and categories, so "dad passport", "electricity" or "pan" all work.</li>
+  <li><strong>People chips</strong> under the search box narrow the list to one person.</li>
+  <li><strong>Needs attention</strong> at the top lists documents that have expired or expire within 90 days.</li>
+  <li>Document numbers are masked. Press the eye to show one, or the copy button to copy it.</li>
+</ul>
+
+<h2 id="roles">Members and roles</h2>
+<p>An admin invites people from <strong>Settings › Members</strong>. Each invite link works once and lasts 72 hours. Send it any way you like; the person picks their own password when they open it.</p>
+<table>
+  <thead><tr><th>Role</th><th>Can</th></tr></thead>
+  <tbody>
+    <tr><td>Viewer</td><td>Find, view, download and print documents.</td></tr>
+    <tr><td>Editor</td><td>Everything a viewer can, plus add, edit and delete documents, people and categories.</td></tr>
+    <tr><td>Admin</td><td>Everything an editor can, plus invite and remove members, change roles, rename the vault, send password reset links, make backups and see the activity log.</td></tr>
+  </tbody>
+</table>
+<p>Only make someone an admin if you would trust them with the physical file folder: admins can reset other people's passwords. Every member, viewers included, can keep their own <a href="/docs/2fa-codes/">2FA backup codes</a>.</p>
+
+<h2 id="activity">Activity log</h2>
+<p><strong>Settings › Activity</strong> (admins only) shows who signed in, printed, downloaded, viewed a saved PDF password, or changed anything, with the time and IP address. Actions by AI assistants appear there too.</p>
+
+<h2 id="devices">Phones and devices</h2>
+<p>Kagaz is a web app, so there is nothing to install. On a phone, add it to the home screen from the browser's share menu for one-tap access. Lost a phone? Use <strong>Settings › Account › Sign out everywhere</strong>, or ask an admin to disable the account.</p>
