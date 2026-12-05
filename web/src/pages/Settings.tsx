@@ -180,7 +180,7 @@ function TwoStep({ state }: { state: { data?: { enabled: boolean } | null; reloa
         </button>
       )}
       {mode === 'on' && (
-        <Overlay title="Turn on two-step sign-in" onClose={close}>
+        <Overlay title="Turn on two-step sign-in" onClose={() => !turningOn && close()}>
           <form className="stack" onSubmit={(e) => (e.preventDefault(), turnOn())}>
             <p className="muted">1. Scan this with your authenticator app, or type the setup key into it.</p>
             <div className="row" style={{ justifyContent: 'center' }}>

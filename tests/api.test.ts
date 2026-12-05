@@ -560,6 +560,9 @@ test('second-factor guesses are limited per account, whatever the IP', async () 
       headers: { 'content-type': 'application/json', 'x-kagaz': '1', 'x-forwarded-for': ip },
       body: JSON.stringify({ email: 'a@example.com', password: pw, code }),
     });
-  for (let i = 0; i < 10; i++) assert.equal((await login(`10.0.0.${i}`, '000000')).status, 401);
+  // Exactly 10 guesses get checked, even sent all at once (the limiter counts with one atomic upsert).
+  const statuses = (await Promise.all(Array.from({ length: 20 }, (_, i) => login(`10.0.0.${i}`, '000000')))).map((r) => r.status);
+  assert.equal(statuses.filter((s) => s === 401).length, 10);
+  assert.equal(statuses.filter((s) => s === 429).length, 10);
   assert.equal((await login('10.0.1.1', await totpCode(secret, totpStep() + 1))).status, 429);
 });

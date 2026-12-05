@@ -95,15 +95,17 @@ export function requireUser(c: Context<AppEnv>, minRole: Role = 'viewer'): User 
 // ---- Brute force protection (stored in the database, so it works across Worker isolates) ----
 
 export async function rateLimit(c: Context<AppEnv>, key: string, max = 10, windowMs = 15 * 60 * 1000) {
-  const db = c.get('svc').db;
   const t = now();
-  const row = await db.get<{ count: number; reset_at: number }>('SELECT count, reset_at FROM attempts WHERE key = ?', [key]);
-  if (!row || row.reset_at < t) {
-    await db.run('INSERT INTO attempts (key, count, reset_at) VALUES (?, 1, ?) ON CONFLICT(key) DO UPDATE SET count = 1, reset_at = excluded.reset_at', [key, t + windowMs]);
-    return;
-  }
-  if (row.count >= max) throw new HttpError(429, `Too many attempts. Try again in ${Math.ceil((row.reset_at - t) / 60000)} minutes.`);
-  await db.run('UPDATE attempts SET count = count + 1 WHERE key = ?', [key]);
+  // One atomic upsert counts this attempt, so parallel requests can't all slip under the limit.
+  const [row] = await c.get('svc').db.all<{ count: number; reset_at: number }>(
+    `INSERT INTO attempts (key, count, reset_at) VALUES (?, 1, ?)
+     ON CONFLICT(key) DO UPDATE SET
+       count = CASE WHEN attempts.reset_at < ? THEN 1 ELSE attempts.count + 1 END,
+       reset_at = CASE WHEN attempts.reset_at < ? THEN excluded.reset_at ELSE attempts.reset_at END
+     RETURNING count, reset_at`,
+    [key, t + windowMs, t, t],
+  );
+  if (row.count > max) throw new HttpError(429, `Too many attempts. Try again in ${Math.ceil((row.reset_at - t) / 60000)} minutes.`);
 }
 export const clearRateLimit = (c: Context<AppEnv>, key: string) => c.get('svc').db.run('DELETE FROM attempts WHERE key = ?', [key]);
 
