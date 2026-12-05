@@ -9,10 +9,34 @@ Pick the setup that matches where you want to run it. In every case, set `MASTER
 
 > Free tiers change often. The services below have offered free plans suitable for a family-sized vault (a few hundred documents, well under 1 GB), but check their current limits.
 
-## 1. Home server, NAS or Raspberry Pi (recommended)
+## 0. Cloudflare Workers, free plan (one click)
+
+Use the **Deploy to Cloudflare** button in the README, or deploy by hand:
 
 ```bash
-cp .env.example .env    # set MASTER_KEY and PUBLIC_URL
+npm install
+npx wrangler login
+npx wrangler secret put MASTER_KEY     # openssl rand -base64 32
+npm run build && npm run deploy
+```
+
+What gets created (names come from `wrangler.jsonc`):
+
+| Resource | Binding | Holds |
+|---|---|---|
+| Worker `kagaz` + static assets | | API and web app |
+| D1 database `kagaz` | `DB` | records; tables are created automatically on the first request |
+| R2 bucket `kagaz-files` | `FILES` | encrypted files |
+| Cron trigger (daily) | | clears expired sessions and links |
+
+To use your own domain, add it under **Workers › kagaz › Settings › Domains & Routes**, and optionally set `PUBLIC_URL` in `wrangler.jsonc` `vars` so invite links use it.
+
+Why it fits the free plan: the free plan allows 10 ms of CPU per request. Kagaz keeps the expensive parts in the browser (password stretching, laying out print PDFs, opening locked PDFs, backup encryption); the Worker only encrypts and decrypts files with AES-GCM and runs small D1 queries.
+
+## 1. Home server, NAS or Raspberry Pi
+
+```bash
+cp docker.env.example .env    # set MASTER_KEY and PUBLIC_URL
 docker compose up -d
 ```
 
@@ -27,7 +51,7 @@ On a small Ubuntu VM with Docker installed:
 
 ```bash
 git clone <repo> kagaz && cd kagaz
-cp .env.example .env    # MASTER_KEY, PUBLIC_URL=https://docs.example.com
+cp docker.env.example .env    # MASTER_KEY, PUBLIC_URL=https://docs.example.com
 docker compose up -d
 ```
 

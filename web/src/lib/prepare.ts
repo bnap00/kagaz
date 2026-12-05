@@ -10,7 +10,8 @@ export interface Prepared {
   key: string;
   file: File;
   label: string;
-  kind: 'image' | 'pdf' | 'locked-pdf';
+  /** remembered-pdf: still locked, but its password will be saved so printing can open it. */
+  kind: 'image' | 'pdf' | 'locked-pdf' | 'remembered-pdf';
   previewUrl?: string;
 }
 
@@ -68,7 +69,7 @@ export async function isPasswordProtected(file: File): Promise<boolean> {
 export class WrongPasswordError extends Error {}
 
 /** Opens a locked PDF with its password and renders each page to a print-quality JPEG (≈200 dpi). */
-export async function unlockPdf(file: File, password: string, onProgress?: (page: number, total: number) => void): Promise<File[]> {
+export async function unlockPdf(file: File, password: string, onProgress?: (page: number, total: number) => void, maxPages?: number): Promise<File[]> {
   const lib = await pdfjs();
   const task = lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), password });
   let doc;
@@ -81,7 +82,8 @@ export async function unlockPdf(file: File, password: string, onProgress?: (page
   }
   const out: File[] = [];
   try {
-    for (let n = 1; n <= doc.numPages; n++) {
+    const last = Math.min(doc.numPages, maxPages ?? doc.numPages);
+    for (let n = 1; n <= last; n++) {
       onProgress?.(n, doc.numPages);
       const page = await doc.getPage(n);
       const viewport = page.getViewport({ scale: 200 / 72 });

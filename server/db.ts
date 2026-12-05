@@ -1,48 +1,26 @@
-import { createClient, type Client, type InValue } from '@libsql/client';
-
 export type Row = Record<string, any>;
+export type Arg = string | number | null;
+export type Stmt = { sql: string; args?: Arg[] };
 
-/** Thin wrapper around libSQL: works with a local SQLite file or a remote Turso database. */
-export class Db {
-  constructor(readonly client: Client) {}
+/** The SQL surface Kagaz needs. Implemented by libSQL (Node: SQLite file or Turso) and D1 (Workers). */
+export abstract class Db {
+  abstract all<T = Row>(sql: string, args?: Arg[]): Promise<T[]>;
+  abstract run(sql: string, args?: Arg[]): Promise<void>;
+  /** Runs statements atomically, in order. */
+  abstract batch(stmts: Stmt[]): Promise<void>;
 
-  async all<T = Row>(sql: string, args: InValue[] = []): Promise<T[]> {
-    const rs = await this.client.execute({ sql, args });
-    return rs.rows.map((r) => {
-      const o: Row = {};
-      rs.columns.forEach((c, i) => (o[c] = r[i]));
-      return o as T;
-    });
-  }
-
-  async get<T = Row>(sql: string, args: InValue[] = []): Promise<T | undefined> {
+  async get<T = Row>(sql: string, args: Arg[] = []): Promise<T | undefined> {
     return (await this.all<T>(sql, args))[0];
   }
-
-  async run(sql: string, args: InValue[] = []) {
-    return this.client.execute({ sql, args });
-  }
-
-  async batch(stmts: { sql: string; args?: InValue[] }[]) {
-    if (stmts.length === 0) return;
-    await this.client.batch(
-      stmts.map((s) => ({ sql: s.sql, args: s.args ?? [] })),
-      'write',
-    );
-  }
-
   async getSetting(key: string): Promise<string | undefined> {
     return (await this.get<{ value: string }>('SELECT value FROM meta WHERE key = ?', [key]))?.value;
   }
-
   async setSetting(key: string, value: string) {
-    await this.run('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [
-      key,
-      value,
-    ]);
+    await this.run('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [key, value]);
   }
 }
 
+/** Append-only. Each entry is a list of statements separated by ";". */
 const MIGRATIONS: string[] = [
   `
   CREATE TABLE users (
@@ -142,19 +120,25 @@ const MIGRATIONS: string[] = [
     at INTEGER NOT NULL
   );
   CREATE INDEX audit_at ON audit(at);
+  CREATE TABLE attempts (
+    key TEXT PRIMARY KEY,
+    count INTEGER NOT NULL,
+    reset_at INTEGER NOT NULL
+  )
   `,
 ];
 
-export async function openDb(url: string, authToken?: string): Promise<Db> {
-  const client = createClient({ url, authToken });
-  const db = new Db(client);
+const statements = (block: string) => block.split(';').map((s) => s.trim()).filter(Boolean);
+
+export async function migrate(db: Db) {
   await db.run('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
   const current = Number((await db.getSetting('schema_version')) ?? 0);
   for (let v = current; v < MIGRATIONS.length; v++) {
-    await client.executeMultiple(MIGRATIONS[v]);
-    await db.setSetting('schema_version', String(v + 1));
+    await db.batch([
+      ...statements(MIGRATIONS[v]).map((sql) => ({ sql })),
+      { sql: "INSERT INTO meta (key, value) VALUES ('schema_version', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", args: [String(v + 1)] },
+    ]);
   }
-  return db;
 }
 
 export const DEFAULT_DOC_TYPES: { name: string; kind: 'identity' | 'recurring' | 'other'; print_layout: 'card' | 'page' }[] = [

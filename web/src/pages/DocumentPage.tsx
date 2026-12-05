@@ -18,8 +18,13 @@ export function DocumentPage({ id }: { id: string }) {
   const [showNumber, setShowNumber] = useState(false);
   useTray();
 
+  const [printProgress, setPrintProgress] = useState('');
   const [printNow, printing] = useAction(async (v: Version) => {
-    await printDocuments([{ versionId: v.id, layout: cat.type(doc.data!.type_id)?.print_layout }]);
+    try {
+      await printDocuments([{ versionId: v.id, layout: cat.type(doc.data!.type_id)?.print_layout }], setPrintProgress);
+    } finally {
+      setPrintProgress('');
+    }
   });
   const [remove] = useAction(async () => {
     if (!confirm(`Delete “${doc.data!.title}” and all its versions? This can’t be undone.`)) return;
@@ -58,7 +63,7 @@ export function DocumentPage({ id }: { id: string }) {
                 <Icon name={inTray ? 'check' : 'plus'} /> {inTray ? 'In print tray' : 'Add to tray'}
               </button>
               <button className="btn primary" onClick={() => printNow(current)} disabled={printing}>
-                <Icon name="print" /> {printing ? 'Preparing…' : 'Print'}
+                <Icon name="print" /> {printing ? printProgress || 'Preparing…' : 'Print'}
               </button>
             </>
           )}
@@ -181,15 +186,22 @@ function FileGrid({ version, typeName, onChange }: { version: Version; typeName:
     await api(`/files/${f.id}`, { method: 'DELETE' });
     onChange();
   });
+  const savePassword = (password: string) =>
+    api(`/versions/${version.id}`, { method: 'PATCH', body: { issued_on: version.issued_on, expires_on: version.expires_on, period: version.period, notes: version.notes, pdf_password: password } });
   const finishUnlock = async (r: UnlockResult) => {
+    if (r.mode === 'remember') {
+      await savePassword(r.password);
+      setUnlocking(null);
+      toast('Password saved. This PDF now prints automatically.');
+      onChange();
+      return;
+    }
     const fd = new FormData();
     fd.append('labels', JSON.stringify(r.pages.map((_, i) => `Page ${i + 1}`)));
     r.pages.forEach((p) => fd.append('files', p, p.name));
     await api(`/versions/${version.id}/files`, { method: 'POST', body: fd });
     if (!r.keepOriginal) await api(`/files/${unlocking!.info.id}`, { method: 'DELETE' });
-    if (r.rememberPassword) {
-      await api(`/versions/${version.id}`, { method: 'PATCH', body: { issued_on: version.issued_on, expires_on: version.expires_on, period: version.period, notes: version.notes, pdf_password: r.password } });
-    }
+    if (r.rememberPassword) await savePassword(r.password);
     setUnlocking(null);
     toast('Unlocked. A printable copy is saved.');
     onChange();
@@ -207,6 +219,8 @@ function FileGrid({ version, typeName, onChange }: { version: Version; typeName:
                   <span>Password protected</span>
                   {version.files.some((o) => !o.locked) ? (
                     <span className="fine">Kept as the original. Printing uses the unlocked copy.</span>
+                  ) : version.hasPdfPassword ? (
+                    <span className="fine">Password saved. Prints automatically.</span>
                   ) : cat.canEdit && <button className="btn small" onClick={() => startUnlock(f)} disabled={loading}><Icon name="unlock" /> Unlock to print</button>}
                 </div>
               </div>

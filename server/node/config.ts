@@ -1,43 +1,26 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
+import { parseMasterKey } from '../crypto.js';
 
 export type StorageConfig =
   | { driver: 'fs'; dir: string }
-  | {
-      driver: 's3';
-      endpoint: string;
-      bucket: string;
-      region: string;
-      accessKeyId: string;
-      secretAccessKey: string;
-      prefix: string;
-    };
+  | { driver: 's3'; endpoint: string; bucket: string; region: string; accessKeyId: string; secretAccessKey: string; prefix: string };
 
-export interface Config {
+export interface NodeConfig {
   port: number;
   dataDir: string;
   databaseUrl: string;
   databaseAuthToken?: string;
   storage: StorageConfig;
-  masterKey: Buffer;
-  /** Public base URL, used to build invite / reset links. Falls back to the request origin. */
+  masterKey: Uint8Array;
   publicUrl?: string;
   maxUploadBytes: number;
   secureCookies: boolean;
   webDir: string;
 }
 
-export function parseMasterKey(raw: string): Buffer {
-  const trimmed = raw.trim();
-  const buf = /^[0-9a-f]{64}$/i.test(trimmed) ? Buffer.from(trimmed, 'hex') : Buffer.from(trimmed, 'base64');
-  if (buf.length !== 32) {
-    throw new Error('MASTER_KEY must be 32 bytes, base64 or hex encoded. Generate one with: openssl rand -base64 32');
-  }
-  return buf;
-}
-
-export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): NodeConfig {
   const dataDir = path.resolve(env.DATA_DIR ?? './data');
   mkdirSync(dataDir, { recursive: true });
 
@@ -46,8 +29,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 
   let storage: StorageConfig;
   if ((env.STORAGE_DRIVER ?? 'fs') === 's3') {
-    const need = ['S3_ENDPOINT', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'];
-    const missing = need.filter((k) => !env[k]);
+    const missing = ['S3_ENDPOINT', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'].filter((k) => !env[k]);
     if (missing.length) throw new Error(`STORAGE_DRIVER=s3 needs ${missing.join(', ')}`);
     storage = {
       driver: 's3',
@@ -62,14 +44,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     storage = { driver: 'fs', dir: path.join(dataDir, 'files') };
   }
 
-  let masterKey: Buffer;
+  let masterKey: Uint8Array;
   if (env.MASTER_KEY) {
     masterKey = parseMasterKey(env.MASTER_KEY);
   } else if (remoteDb || storage.driver === 's3') {
     // On stateless hosts the data dir is wiped on redeploy; an auto-generated key would be lost with it.
-    throw new Error(
-      'MASTER_KEY is required when using a remote database or S3 storage. Generate one with: openssl rand -base64 32',
-    );
+    throw new Error('MASTER_KEY is required when using a remote database or S3 storage. Generate one with: openssl rand -base64 32');
   } else {
     const keyFile = path.join(dataDir, 'master.key');
     if (!existsSync(keyFile)) {
@@ -80,7 +60,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
 
   const publicUrl = env.PUBLIC_URL?.replace(/\/+$/, '') || undefined;
-
   return {
     port: Number(env.PORT ?? 8080),
     dataDir,
@@ -90,7 +69,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     masterKey,
     publicUrl,
     maxUploadBytes: Number(env.MAX_UPLOAD_MB ?? 25) * 1024 * 1024,
-    secureCookies: env.SECURE_COOKIES ? env.SECURE_COOKIES === 'true' : publicUrl?.startsWith('https://') ?? false,
+    secureCookies: env.SECURE_COOKIES ? env.SECURE_COOKIES === 'true' : (publicUrl?.startsWith('https://') ?? false),
     webDir: path.resolve(env.WEB_DIR ?? './dist/web'),
   };
 }

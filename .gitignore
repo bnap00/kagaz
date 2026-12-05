@@ -4,3 +4,5 @@ data/
 .env
 *.log
 .impeccable/config.local.json
+.dev.vars
+.wrangler/

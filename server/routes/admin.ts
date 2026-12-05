@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { audit, baseUrl, createToken, requireUser, str } from '../auth.js';
 import { HttpError, type AppEnv, type Role } from '../context.js';
-import { exportBackup } from '../backup.js';
+import { backupManifest } from '../backup.js';
 
 export const adminRoutes = new Hono<AppEnv>();
 const ROLES: Role[] = ['admin', 'editor', 'viewer'];
@@ -88,16 +88,10 @@ adminRoutes.get('/audit', async (c) => {
   return c.json(rows);
 });
 
-adminRoutes.post('/backup', async (c) => {
+/** Everything needed for a backup except file contents; the browser fetches files, zips and encrypts. */
+adminRoutes.get('/backup/manifest', async (c) => {
   requireUser(c, 'admin');
-  const body = await c.req.json();
-  const passphrase = String(body.passphrase ?? '');
-  if (passphrase.length < 12) throw new HttpError(400, 'Use a backup passphrase of at least 12 characters');
-  const blob = await exportBackup(c.get('svc'), passphrase);
-  await audit(c, 'backup_export', null, `${blob.byteLength} bytes`);
-  const date = new Date().toISOString().slice(0, 10);
-  return c.body(new Uint8Array(blob), 200, {
-    'content-type': 'application/octet-stream',
-    'content-disposition': `attachment; filename="kagaz-backup-${date}.kagaz"`,
-  });
+  const manifest = await backupManifest(c.get('svc'));
+  await audit(c, 'backup_export', null, `${manifest.documents.length} documents, ${manifest.files.length} files`);
+  return c.json(manifest);
 });

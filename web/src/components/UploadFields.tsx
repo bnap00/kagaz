@@ -53,7 +53,8 @@ export function UploadFields({ value, onChange, kind, layout, typeName }: { valu
     const next = [...latest.current.files];
     for (const f of Array.from(list)) {
       try {
-        next.push(await prepare(f, defaultLabel(next.length, layout)));
+        const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+        next.push(await prepare(f, isPdf ? 'PDF' : defaultLabel(next.length, layout)));
       } catch (e) {
         toastError(e);
       }
@@ -97,11 +98,13 @@ export function UploadFields({ value, onChange, kind, layout, typeName }: { valu
           {value.files.map((f, i) => (
             <div className="picked-item" key={f.key}>
               <div className="mini">
-                {f.previewUrl ? <img src={f.previewUrl} alt="" /> : <Icon name={f.kind === 'locked-pdf' ? 'lock' : 'page'} size={20} />}
+                {f.previewUrl ? <img src={f.previewUrl} alt="" /> : <Icon name={f.kind === 'locked-pdf' || f.kind === 'remembered-pdf' ? 'lock' : 'page'} size={20} />}
               </div>
               <div className="grow">
                 <input type="text" value={f.label} onChange={(e) => relabel(f.key, e.target.value)} aria-label="Label" maxLength={40} />
-                <span className="fname">{f.kind === 'locked-pdf' ? 'Password protected PDF, can’t be printed until unlocked' : f.file.name}</span>
+                <span className="fname">
+                  {f.kind === 'locked-pdf' ? 'Password protected, can’t be printed until unlocked' : f.kind === 'remembered-pdf' ? 'Locked, password saved: prints automatically' : f.file.name}
+                </span>
               </div>
               {f.kind === 'locked-pdf' && (
                 <button type="button" className="btn small" onClick={() => setUnlocking(f)}><Icon name="unlock" /> Unlock</button>
@@ -135,9 +138,17 @@ export function UploadFields({ value, onChange, kind, layout, typeName }: { valu
           file={unlocking.file}
           context={typeName}
           onCancel={() => setUnlocking(null)}
-          onUnlocked={({ pages, password, keepOriginal, rememberPassword }) => {
+          onUnlocked={({ mode, pages, password, keepOriginal, rememberPassword }) => {
             const files = latest.current.files;
             const at = files.findIndex((f) => f.key === unlocking.key);
+            if (mode === 'remember') {
+              update({
+                files: files.map((f) => (f.key === unlocking.key ? { ...f, kind: 'remembered-pdf' as const } : f)),
+                pdf_password: password,
+              });
+              setUnlocking(null);
+              return;
+            }
             const base = unlocking.label && !/^(page|side|front|back)\b/i.test(unlocking.label) ? unlocking.label : '';
             const unlocked = pages.map((p, n) => preparedFromImage(p, base ? `${base} p${n + 1}` : `Page ${n + 1}`));
             const original = keepOriginal ? [{ ...unlocking, label: 'Original (locked PDF)' }] : [];

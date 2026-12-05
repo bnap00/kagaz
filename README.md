@@ -4,7 +4,11 @@
 
 Kagaz (कागज़, "paper") keeps digital copies of the papers a household keeps reaching for (Aadhaar, PAN, passports, voter ID, driving licences, electricity, water and gas bills, bank statements, insurance) organised by family member and category, with every older version kept. Anyone in the family can find "Dad's Aadhaar, front and back on one page, two copies" and print it from their phone, Windows PC or Mac, to any USB or network printer.
 
-It runs as a single small container, on a home server or a free cloud tier.
+It runs on Cloudflare's free plan with one click, or as a single small container on a home server or any cloud.
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/bnap00/kagaz)
+
+> The button works for everyone only while this repository is public. See [Deploy to Cloudflare](#deploy-to-cloudflare-free-plan) for what it sets up and the manual alternative.
 
 ## Features
 
@@ -14,7 +18,7 @@ It runs as a single small container, on a home server or a free cloud tier.
   - **ID card size:** front and back at true ID-1 size (85.6 × 54 mm) on one A4 sheet, like a photocopy.
   - **Full page:** photos fitted to A4, PDFs printed as they are.
   - Desktop browsers open the system print dialog directly. Phones open the PDF for AirPrint (iOS) or the Android print service.
-- **Password-protected PDFs** (e-Aadhaar, e-PAN, bank statements) are unlocked **in your browser** once, saved as a printable copy, and the original can be kept too. See [docs/password-protected-pdfs.md](docs/password-protected-pdfs.md).
+- **Password-protected PDFs** (e-Aadhaar, e-PAN, bank statements): enter the password once, **in your browser**, then either save an unlocked printable copy, or keep the PDF locked with its password remembered (encrypted) so it prints automatically. See [docs/password-protected-pdfs.md](docs/password-protected-pdfs.md).
 - **Phone friendly.** Take photos with the camera. Images are straightened, converted (HEIC/WebP to JPEG) and resized before upload.
 - **Expiry reminders.** Documents that have expired or expire within 90 days show at the top of the home screen.
 - **Family accounts.** Invite links, with admin, editor and viewer roles.
@@ -22,11 +26,30 @@ It runs as a single small container, on a home server or a free cloud tier.
 - **Portable backups.** One passphrase-encrypted `.kagaz` file holds everything. Restore it on any new server, or open it with a short script and no Kagaz at all.
 - **Activity log.** See who signed in, printed, downloaded or changed what.
 
+## Deploy to Cloudflare (free plan)
+
+Click **Deploy to Cloudflare** above. Cloudflare copies this repository into your GitHub account, creates a **D1** database and an **R2** bucket, asks you for `MASTER_KEY`, builds the web app and deploys it. Your vault is then live at `https://kagaz.<your-subdomain>.workers.dev`.
+
+- **MASTER_KEY:** generate with `openssl rand -base64 32` and keep a copy (password manager or printed). Without it, stored files can't be decrypted.
+- **R2** must be enabled on your Cloudflare account once (it has a free tier, but Cloudflare may ask for a payment method).
+- Everything fits the Workers free plan's 10 ms CPU limit per request: password stretching, building print PDFs and backups run in the browser, and the server only does cheap encryption and database work. Uploads are capped at 10 MB per file on Cloudflare (`MAX_UPLOAD_MB` in `wrangler.jsonc`); photos are shrunk in the browser first, so this is rarely reached.
+
+Manual deploy, without the button:
+
+```bash
+npm install
+npx wrangler login
+npx wrangler secret put MASTER_KEY        # paste the output of: openssl rand -base64 32
+npm run build && npm run deploy           # creates D1 + R2 automatically on first deploy
+```
+
+Run the Cloudflare version locally with `cp .dev.vars.example .dev.vars` (fill in MASTER_KEY) and `npm run dev:worker`.
+
 ## Quick start (Docker)
 
 ```bash
 git clone <this repo> kagaz && cd kagaz
-cp .env.example .env
+cp docker.env.example .env
 echo "MASTER_KEY=$(openssl rand -base64 32)" >> .env    # back this value up!
 docker compose up -d
 ```
@@ -39,6 +62,7 @@ To reach it from outside your home, put it behind HTTPS (see [deployment](docs/d
 
 | Option | What you need | Notes |
 |---|---|---|
+| Cloudflare Workers (free plan) | A Cloudflare account | One click with the button above. D1 + R2 + Workers. |
 | Home server, NAS or Raspberry Pi | Docker | Add [Tailscale](https://tailscale.com) or a [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) for access from anywhere, no open ports. |
 | Always-free cloud VM (e.g. Oracle Cloud) | Docker + Caddy for HTTPS | Everything on the VM's disk. Copy backups off the VM. |
 | Stateless container host (e.g. Google Cloud Run, Render, Koyeb) | Turso (database) + Cloudflare R2 or Backblaze B2 (files) | Nothing stored on the container, so restarts and redeploys are safe. |
@@ -48,7 +72,7 @@ Free tiers change, so check current limits. Step-by-step guides are in [docs/dep
 ## How security works (short version)
 
 - Every file is encrypted with its own random key (AES-256-GCM). That key is encrypted with the server's `MASTER_KEY`. Document numbers, notes and remembered PDF passwords are encrypted the same way. A leaked bucket or a copied disk only contains ciphertext.
-- Passwords are only for signing in (hashed with scrypt). They do **not** encrypt your data, which is exactly why a forgotten password can be recovered.
+- Passwords are only for signing in. They're stretched in the browser (PBKDF2, 600k iterations) and the server stores only a salted hash of the result. They do **not** encrypt your data, which is exactly why a forgotten password can be recovered.
 - Sessions use HttpOnly, SameSite cookies, with CSRF protection, rate-limited logins, a strict Content-Security-Policy and an audit log.
 - The one thing you must not lose is `MASTER_KEY` **or** a recent backup plus its passphrase.
 
@@ -58,11 +82,11 @@ Read [SECURITY.md](SECURITY.md) for the full model, including what Kagaz deliber
 
 1. **Recovery code.** Everyone gets 10 one-time codes when they join (print them and keep them with your physical documents). Use **Forgot password?** on the sign-in page.
 2. **Admin reset link.** A family admin opens **Settings › Members › Reset password** and sends the link.
-3. **Server owner.** `docker compose exec kagaz node dist/server/cli.js reset-link someone@example.com`
+3. **Server owner.** `docker compose exec kagaz node dist/node/server/node/cli.js reset-link someone@example.com`
 
 ## Backups
 
-**Settings › Backup** downloads an encrypted `.kagaz` file. To restore, start a fresh Kagaz and pick **Restore from a backup** on the first screen. To open a backup without Kagaz:
+**Settings › Backup** downloads an encrypted `.kagaz` file, built and encrypted in your browser (the passphrase never leaves your device). Backups work across both versions: back up from Docker, restore on Cloudflare, or the other way round. To restore, start a fresh Kagaz and pick **Restore from a backup** on the first screen. To open a backup without Kagaz:
 
 ```bash
 node scripts/decrypt-backup.mjs kagaz-backup-2026-12-05.kagaz backup.zip
@@ -72,7 +96,7 @@ The zip contains `manifest.json` (all records) and `files/<id>` (each original f
 
 ## Configuration
 
-All settings are environment variables; see [.env.example](.env.example).
+Docker / Node settings are environment variables; see [docker.env.example](docker.env.example). On Cloudflare, `MASTER_KEY` is a Worker secret and the rest is in [wrangler.jsonc](wrangler.jsonc).
 
 | Variable | Default | |
 |---|---|---|
@@ -83,7 +107,7 @@ All settings are environment variables; see [.env.example](.env.example).
 | `STORAGE_DRIVER` | `fs` | `s3` for R2, B2, MinIO, AWS S3 (`S3_*` variables). |
 | `MAX_UPLOAD_MB` | `25` | Per file. |
 
-Server commands (inside the container: `node dist/server/cli.js …`):
+Server commands (inside the container: `node dist/node/server/node/cli.js …`):
 
 ```
 reset-link <email>    one-time password reset link (24 h)
@@ -96,13 +120,14 @@ gen-key               print a new random MASTER_KEY
 
 ```bash
 npm install
-npm run dev        # API on :8080 with reload, web app on :5173
-npm test           # end-to-end API tests
-npm run typecheck
-npm run build && npm start
+npm run dev          # Node API on :8080 with reload, web app on :5173
+npm run dev:worker   # the Cloudflare version locally (D1/R2 simulated)
+npm test             # end-to-end API tests
+npm run typecheck    # Node, Worker and web
+npm run build:node && npm start
 ```
 
-Stack: Node 22+, [Hono](https://hono.dev), [libSQL](https://github.com/tursodatabase/libsql-client-ts) (SQLite/Turso), [pdf-lib](https://pdf-lib.js.org) for print jobs, React + Vite, [pdf.js](https://mozilla.github.io/pdf.js/) for in-browser PDF unlocking. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Stack: [Hono](https://hono.dev) API that runs on both Node 22+ ([libSQL](https://github.com/tursodatabase/libsql-client-ts): SQLite/Turso, disk or S3) and Cloudflare Workers (D1, R2); React + Vite; [pdf-lib](https://pdf-lib.js.org) builds print jobs and [pdf.js](https://mozilla.github.io/pdf.js/) opens locked PDFs, both in the browser. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Roadmap ideas
 

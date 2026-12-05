@@ -1,42 +1,40 @@
-import { createCipheriv, createDecipheriv, createHash, pbkdf2, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
-import { promisify } from 'node:util';
+import { concat, fromBase64, own, randomBytes, toBase64, toBase64Url, toHex, utf8, fromUtf8 } from '../shared/encoding.js';
+import { PROOF_PATTERN } from '../shared/passwords.js';
 
-const scryptAsync = promisify(scrypt) as (pw: string, salt: Buffer, len: number, opts: object) => Promise<Buffer>;
-const pbkdf2Async = promisify(pbkdf2);
+// Everything here uses WebCrypto, so it runs unchanged on Node and Cloudflare Workers,
+// and every operation costs well under a millisecond of CPU for normal documents.
 
-// ---- Passwords ---------------------------------------------------------------
+export async function sha256(s: string | Uint8Array): Promise<string> {
+  return toHex(new Uint8Array(await crypto.subtle.digest('SHA-256', own(typeof s === 'string' ? utf8(s) : s))));
+}
 
-const SCRYPT = { N: 2 ** 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
+export const randomToken = (bytes = 32) => toBase64Url(randomBytes(bytes));
 
-export async function hashPassword(password: string): Promise<string> {
+function equal(a: Uint8Array, b: Uint8Array) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+
+// ---- Login proofs (see shared/passwords.ts) ------------------------------------------
+
+export const isProof = (v: unknown): v is string => typeof v === 'string' && PROOF_PATTERN.test(v);
+
+export async function hashProof(proof: string): Promise<string> {
   const salt = randomBytes(16);
-  const hash = await scryptAsync(password.normalize('NFKC'), salt, 32, SCRYPT);
-  return `scrypt$${SCRYPT.N}$${SCRYPT.r}$${SCRYPT.p}$${salt.toString('base64')}$${hash.toString('base64')}`;
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', own(concat(salt, utf8(proof)))));
+  return `s1$${toBase64(salt)}$${toBase64(hash)}`;
 }
 
-export async function verifyPassword(password: string, stored: string): Promise<boolean> {
-  const [algo, n, r, p, saltB64, hashB64] = stored.split('$');
-  if (algo !== 'scrypt') return false;
-  const expected = Buffer.from(hashB64, 'base64');
-  const actual = await scryptAsync(password.normalize('NFKC'), Buffer.from(saltB64, 'base64'), expected.length, {
-    N: Number(n),
-    r: Number(r),
-    p: Number(p),
-    maxmem: SCRYPT.maxmem,
-  });
-  return timingSafeEqual(expected, actual);
+export async function verifyProof(proof: string, stored: string): Promise<boolean> {
+  const [algo, saltB64, hashB64] = stored.split('$');
+  if (algo !== 's1' || !saltB64 || !hashB64) return false;
+  const actual = new Uint8Array(await crypto.subtle.digest('SHA-256', own(concat(fromBase64(saltB64), utf8(proof)))));
+  return equal(actual, fromBase64(hashB64));
 }
 
-// A real hash so that logins for unknown emails take as long as for known ones.
-let dummyHash: Promise<string> | undefined;
-export function getDummyHash() {
-  return (dummyHash ??= hashPassword(randomBytes(16).toString('hex')));
-}
-
-// ---- Tokens ------------------------------------------------------------------
-
-export const randomToken = (bytes = 32) => randomBytes(bytes).toString('base64url');
-export const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
+// ---- Recovery codes -------------------------------------------------------------------
 
 /** Human friendly one-time recovery code, e.g. "k7mq-2xzp-9tfa". */
 export function recoveryCode(): string {
@@ -51,78 +49,63 @@ export function recoveryCode(): string {
 }
 export const normalizeRecoveryCode = (code: string) => code.toLowerCase().replace(/[^a-z0-9]/g, '');
 
-// ---- Envelope encryption -------------------------------------------------------
-// Every file gets its own random 256-bit data key. The file is encrypted with
-// AES-256-GCM under that key, and the data key is "wrapped" (encrypted) with the
-// instance MASTER_KEY. Storage buckets / disks only ever see ciphertext.
+// ---- Envelope encryption ----------------------------------------------------------------
+// Every file gets its own random 256-bit data key. The file is encrypted with AES-256-GCM
+// under that key, and the data key is wrapped (encrypted) with the instance MASTER_KEY.
+// Storage only ever sees ciphertext. Layout of every sealed value: iv (12) | ciphertext | tag (16).
 
 const KEY_VERSION = 'k1';
+const aes = (raw: Uint8Array) => crypto.subtle.importKey('raw', own(raw), 'AES-GCM', false, ['encrypt', 'decrypt']);
 
-function gcmEncrypt(key: Buffer, plain: Uint8Array): Buffer {
+async function seal(key: CryptoKey, plain: Uint8Array): Promise<Uint8Array> {
   const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', key, iv);
-  const ct = Buffer.concat([cipher.update(plain), cipher.final()]);
-  return Buffer.concat([iv, ct, cipher.getAuthTag()]);
+  return concat(iv, new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, own(plain))));
+}
+async function open(key: CryptoKey, sealed: Uint8Array): Promise<Uint8Array> {
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: own(sealed.subarray(0, 12)) }, key, own(sealed.subarray(12))));
 }
 
-function gcmDecrypt(key: Buffer, blob: Uint8Array): Buffer {
-  const buf = Buffer.from(blob.buffer, blob.byteOffset, blob.byteLength);
-  const iv = buf.subarray(0, 12);
-  const tag = buf.subarray(buf.length - 16);
-  const decipher = createDecipheriv('aes-256-gcm', key, iv);
-  decipher.setAuthTag(tag);
-  return Buffer.concat([decipher.update(buf.subarray(12, buf.length - 16)), decipher.final()]);
+export function parseMasterKey(raw: string): Uint8Array {
+  const t = raw.trim();
+  const bytes = /^[0-9a-f]{64}$/i.test(t) ? Uint8Array.from(t.match(/../g)!, (h) => parseInt(h, 16)) : (() => {
+    try {
+      return fromBase64(t);
+    } catch {
+      return new Uint8Array();
+    }
+  })();
+  if (bytes.length !== 32) throw new Error('MASTER_KEY must be 32 bytes, base64 or hex encoded. Generate one with: openssl rand -base64 32');
+  return bytes;
 }
 
 export class Vault {
-  constructor(private readonly masterKey: Buffer) {}
-
-  encryptBlob(plain: Uint8Array): { ciphertext: Buffer; wrappedKey: string } {
-    const dataKey = randomBytes(32);
-    const ciphertext = gcmEncrypt(dataKey, plain);
-    const wrappedKey = `${KEY_VERSION}:${gcmEncrypt(this.masterKey, dataKey).toString('base64')}`;
-    return { ciphertext, wrappedKey };
+  private readonly master: Promise<CryptoKey>;
+  constructor(masterKey: Uint8Array) {
+    this.master = aes(masterKey);
   }
 
-  decryptBlob(ciphertext: Uint8Array, wrappedKey: string): Buffer {
+  async encryptBlob(plain: Uint8Array): Promise<{ ciphertext: Uint8Array; wrappedKey: string }> {
+    const raw = randomBytes(32);
+    const ciphertext = await seal(await aes(raw), plain);
+    return { ciphertext, wrappedKey: `${KEY_VERSION}:${toBase64(await seal(await this.master, raw))}` };
+  }
+
+  async decryptBlob(ciphertext: Uint8Array, wrappedKey: string): Promise<Uint8Array> {
     const [version, b64] = wrappedKey.split(':');
     if (version !== KEY_VERSION) throw new Error(`Unknown key version ${version}`);
-    const dataKey = gcmDecrypt(this.masterKey, Buffer.from(b64, 'base64'));
-    return gcmDecrypt(dataKey, ciphertext);
+    const raw = await open(await this.master, fromBase64(b64));
+    return open(await aes(raw), ciphertext);
   }
 
-  /** Encrypt a short text field (document numbers, notes, PDF passwords) for storage in the DB. */
-  encryptField(value: string | null | undefined): string | null {
+  /** Short text fields (document numbers, notes, PDF passwords). */
+  async encryptField(value: string | null | undefined): Promise<string | null> {
     if (value == null || value === '') return null;
-    return `e1:${gcmEncrypt(this.masterKey, Buffer.from(value, 'utf8')).toString('base64')}`;
+    return `e1:${toBase64(await seal(await this.master, utf8(value)))}`;
   }
 
-  decryptField(value: string | null | undefined): string | null {
+  async decryptField(value: string | null | undefined): Promise<string | null> {
     if (!value) return null;
     if (!value.startsWith('e1:')) return value;
-    return gcmDecrypt(this.masterKey, Buffer.from(value.slice(3), 'base64')).toString('utf8');
-  }
-}
-
-// ---- Passphrase encryption (backups) -------------------------------------------
-
-export const BACKUP_MAGIC = Buffer.from('KAGAZBK1');
-export const BACKUP_PBKDF2_ITERATIONS = 600_000;
-
-export async function encryptWithPassphrase(plain: Uint8Array, passphrase: string): Promise<Buffer> {
-  const salt = randomBytes(16);
-  const key = await pbkdf2Async(passphrase.normalize('NFKC'), salt, BACKUP_PBKDF2_ITERATIONS, 32, 'sha256');
-  return Buffer.concat([BACKUP_MAGIC, salt, gcmEncrypt(key, plain)]);
-}
-
-export async function decryptWithPassphrase(blob: Uint8Array, passphrase: string): Promise<Buffer> {
-  const buf = Buffer.from(blob.buffer, blob.byteOffset, blob.byteLength);
-  if (!buf.subarray(0, 8).equals(BACKUP_MAGIC)) throw new Error('Not a Kagaz backup file');
-  const salt = buf.subarray(8, 24);
-  const key = await pbkdf2Async(passphrase.normalize('NFKC'), salt, BACKUP_PBKDF2_ITERATIONS, 32, 'sha256');
-  try {
-    return gcmDecrypt(key, buf.subarray(24));
-  } catch {
-    throw new Error('Wrong passphrase or corrupted backup');
+    return fromUtf8(await open(await this.master, fromBase64(value.slice(3))));
   }
 }

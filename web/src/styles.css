@@ -217,6 +217,18 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .error { color: var(--danger); background: var(--danger-soft); padding: 10px 12px; border-radius: var(--r-control); font-size: 14px; }
 .hint { background: var(--surface-2); color: var(--text-2); padding: 10px 12px; border-radius: var(--r-control); font-size: 13.5px; }
 
+/* ---- Radio choice cards ---- */
+.choice { display: grid; gap: 8px; }
+.choice-item {
+  display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; cursor: pointer;
+  border: 1px solid var(--line-strong); border-radius: var(--r-tile); background: var(--surface);
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.choice-item input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
+.choice-item > span { display: grid; gap: 2px; }
+.choice-item.on { border-color: var(--accent); background: var(--accent-soft); }
+.choice-item.on .fine { color: var(--text-2); }
+
 /* ---- Panels ------------------------------------------------------------------ */
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-tile); padding: 20px; }
 .panel + .panel { margin-top: 16px; }

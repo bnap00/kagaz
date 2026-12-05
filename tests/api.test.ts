@@ -5,14 +5,21 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { deflateSync, crc32 } from 'node:zlib';
 import { PDFDocument } from 'pdf-lib';
-import { loadConfig } from '../server/config.js';
-import { createApp, createServices } from '../server/app.js';
+import { loadConfig } from '../server/node/config.js';
+import { createNodeServices } from '../server/node/services.js';
+import { createApi } from '../server/app.js';
+import { cleanup } from '../server/auth.js';
+import { loginProof } from '../shared/passwords.js';
+import { buildPrintPdf, type PrintItem } from '../shared/print.js';
+import { packBackup, unpackBackup } from '../shared/backupFormat.js';
+
+const P = loginProof; // the browser stretches passwords before sending them
 
 async function makeInstance() {
   const dir = mkdtempSync(path.join(tmpdir(), 'kagaz-test-'));
   const cfg = loadConfig({ DATA_DIR: dir, WEB_DIR: path.join(dir, 'none') } as NodeJS.ProcessEnv);
-  const svc = await createServices(cfg);
-  const app = createApp(svc);
+  const svc = await createNodeServices(cfg);
+  const app = createApi(() => svc);
   let cookie = '';
   const call = async (method: string, url: string, body?: unknown, extra: { csrf?: boolean } = {}) => {
     const headers: Record<string, string> = { cookie };
@@ -80,7 +87,7 @@ test('full family flow: setup, documents, versions, locked PDFs, print, recovery
   const a = await makeInstance();
 
   assert.equal((await a.json('GET', '/api/status')).setupRequired, true);
-  const setup = await a.json('POST', '/api/setup', { familyName: 'Sharma family', name: 'Asha', email: 'asha@example.com', password: 'correct horse battery' });
+  const setup = await a.json('POST', '/api/setup', { familyName: 'Sharma family', name: 'Asha', email: 'asha@example.com', password: await P('asha@example.com', 'correct horse battery') });
   assert.equal(setup.recoveryCodes.length, 10);
   const status = await a.json('GET', '/api/status');
   assert.equal(status.user.role, 'admin');
@@ -132,23 +139,21 @@ test('full family flow: setup, documents, versions, locked PDFs, print, recovery
   const list = await a.json('GET', '/api/documents');
   assert.equal(list.find((d: any) => d.id === billId).current.id, nov.id);
 
-  // Print: ID card (old version, card layout) + locked version (prints the unlocked page, notes the locked one) + bill x2
-  const printRes = await a.call('POST', '/api/print', {
-    items: [
-      { versionId: doc.versions[1].id, copies: 1 },
-      { versionId: v2.id, copies: 1, layout: 'page' },
-      { versionId: nov.id, copies: 2 },
-    ],
-  });
-  assert.equal(printRes.status, 200);
-  assert.equal(printRes.headers.get('content-type'), 'application/pdf');
-  const printed = await PDFDocument.load(new Uint8Array(await printRes.arrayBuffer()));
-  // 1 card page + 1 unlocked image page (locked original skipped) + 2 bill pages
+  // Print (built in the browser): fetch version info + file bytes, then build one PDF
+  const printItem = async (versionId: string, layout?: 'card' | 'page'): Promise<PrintItem> => {
+    const v = await a.json('GET', `/api/versions/${versionId}`);
+    const files = await Promise.all(
+      v.files.map(async (f: any) => ({ name: f.name, mime: f.mime, locked: f.locked, bytes: new Uint8Array(await (await a.call('GET', `/api/files/${f.id}`)).arrayBuffer()) })),
+    );
+    return { title: v.title, layout: layout ?? v.print_layout, copies: 1, files };
+  };
+  const items = [await printItem(doc.versions[1].id), await printItem(v2.id, 'card'), { ...(await printItem(nov.id)), copies: 2 }];
+  const printed = await PDFDocument.load(await buildPrintPdf(items));
+  // 1 card page (front+back) + 1 full page (portrait unlocked page stays full size even in card mode; locked original skipped) + 2 bill pages
   assert.equal(printed.getPageCount(), 4);
   // A version with only a locked PDF prints an explanation page instead of failing
   const lockedOnly = await a.json('POST', `/api/documents/${docId}/versions`, form({}, [['only-locked.pdf', await pdf(true)]]));
-  const noteRes = await a.call('POST', '/api/print', { items: [{ versionId: lockedOnly.id }] });
-  assert.equal((await PDFDocument.load(new Uint8Array(await noteRes.arrayBuffer()))).getPageCount(), 1);
+  assert.equal((await PDFDocument.load(await buildPrintPdf([await printItem(lockedOnly.id)]))).getPageCount(), 1);
   await a.json('DELETE', `/api/versions/${lockedOnly.id}`);
 
   // Invite a parent as viewer; viewers can't edit
@@ -157,19 +162,22 @@ test('full family flow: setup, documents, versions, locked PDFs, print, recovery
   const adminCookie = a.getCookie();
   a.setCookie('');
   assert.equal((await a.json('GET', `/api/auth/token/${token}`)).kind, 'invite');
-  const joined = await a.json('POST', '/api/auth/accept-invite', { token, name: 'Ramesh', email: 'ramesh@example.com', password: 'mango season 1965' });
+  const joined = await a.json('POST', '/api/auth/accept-invite', { token, name: 'Ramesh', email: 'ramesh@example.com', password: await P('ramesh@example.com', 'mango season 1965') });
   assert.equal(joined.recoveryCodes.length, 10);
   assert.equal((await a.call('POST', '/api/people', { name: 'x' })).status, 403);
-  assert.equal((await a.call('POST', '/api/print', { items: [{ versionId: nov.id }] })).status, 200);
+  assert.equal((await a.call('GET', `/api/versions/${nov.id}`)).status, 200);
+  assert.equal((await a.call('POST', '/api/print/log', { summary: 'bill' })).status, 200);
 
   // Forgot password: recovery code works once
   a.setCookie('');
   const code = joined.recoveryCodes[0].toUpperCase();
-  await a.json('POST', '/api/auth/recover', { email: 'ramesh@example.com', code, newPassword: 'new password here' });
-  assert.equal((await a.call('POST', '/api/auth/recover', { email: 'ramesh@example.com', code, newPassword: 'another password' })).status, 400);
+  await a.json('POST', '/api/auth/recover', { email: 'ramesh@example.com', code, newPassword: await P('ramesh@example.com', 'new password here') });
+  assert.equal((await a.call('POST', '/api/auth/recover', { email: 'ramesh@example.com', code, newPassword: await P('ramesh@example.com', 'another password') })).status, 400);
   a.setCookie('');
-  assert.equal((await a.call('POST', '/api/auth/login', { email: 'ramesh@example.com', password: 'mango season 1965' })).status, 401);
-  await a.json('POST', '/api/auth/login', { email: 'ramesh@example.com', password: 'new password here' });
+  assert.equal((await a.call('POST', '/api/auth/login', { email: 'ramesh@example.com', password: await P('ramesh@example.com', 'mango season 1965') })).status, 401);
+  await a.json('POST', '/api/auth/login', { email: 'ramesh@example.com', password: await P('ramesh@example.com', 'new password here') });
+  // Plain-text passwords are refused: only stretched proofs are accepted
+  assert.equal((await a.call('POST', '/api/auth/login', { email: 'ramesh@example.com', password: 'new password here' })).status, 400);
 
   // Admin reset link (when codes are lost too)
   a.setCookie(adminCookie);
@@ -177,43 +185,48 @@ test('full family flow: setup, documents, versions, locked PDFs, print, recovery
   const ramesh = users.find((u: any) => u.email === 'ramesh@example.com');
   const reset = await a.json('POST', `/api/users/${ramesh.id}/reset-link`);
   a.setCookie('');
-  await a.json('POST', '/api/auth/reset', { token: reset.url.split('/reset/')[1], password: 'reset by admin ok' });
+  await a.json('POST', '/api/auth/reset', { token: reset.url.split('/reset/')[1], password: await P('ramesh@example.com', 'reset by admin ok') });
 
-  // Backup → restore into a brand new instance with a different master key
+  // Backup (built in the browser): manifest + file bytes, zipped and encrypted with the passphrase
   a.setCookie(adminCookie);
-  assert.equal((await a.call('POST', '/api/backup', { passphrase: 'short' })).status, 400);
-  const backupRes = await a.call('POST', '/api/backup', { passphrase: 'family vault backup 2026' });
-  assert.equal(backupRes.status, 200);
-  const backup = new Uint8Array(await backupRes.arrayBuffer());
+  const manifest = await a.json('GET', '/api/backup/manifest');
+  assert.equal(manifest.documents.find((d: any) => d.id === docId).number, '1234 5678 9012');
+  const blobs = new Map<string, Uint8Array>();
+  for (const f of manifest.files) blobs.set(f.id, new Uint8Array(await (await a.call('GET', `/api/files/${f.id}`)).arrayBuffer()));
+  const backup = await packBackup(manifest, blobs, 'family vault backup 2026');
   assert.equal(Buffer.from(backup.subarray(0, 8)).toString(), 'KAGAZBK1');
+  await assert.rejects(unpackBackup(backup, 'nope nope nope'), /Wrong passphrase/);
 
+  // Restore into a brand new instance with a different master key
   const b = await makeInstance();
-  const wrong = new FormData();
-  wrong.append('file', new File([backup], 'b.kagaz'));
-  wrong.append('passphrase', 'nope nope nope');
-  assert.equal((await b.call('POST', '/api/setup/restore', wrong)).status, 400);
-  const fd = new FormData();
-  fd.append('file', new File([backup], 'b.kagaz'));
-  fd.append('passphrase', 'family vault backup 2026');
-  const restored = await b.json('POST', '/api/setup/restore', fd);
+  const opened = await unpackBackup(backup, 'family vault backup 2026');
+  const files = [];
+  for (const f of opened.manifest.files) {
+    const fd = new FormData();
+    fd.append('file', new File([opened.files.get(f.id)! as Uint8Array<ArrayBuffer>], f.id));
+    files.push({ ...f, ...(await b.json('POST', '/api/setup/restore/file', fd)) });
+  }
+  const restored = await b.json('POST', '/api/setup/restore/finish', { ...opened.manifest, files });
   assert.deepEqual([restored.users, restored.documents], [2, 2]);
-  await b.json('POST', '/api/auth/login', { email: 'asha@example.com', password: 'correct horse battery' });
+  await b.json('POST', '/api/auth/login', { email: 'asha@example.com', password: await P('asha@example.com', 'correct horse battery') });
   const bdoc = await b.json('GET', `/api/documents/${docId}`);
   assert.equal(bdoc.number, '1234 5678 9012');
   assert.equal((await b.json('GET', `/api/versions/${v2.id}/pdf-password`)).password, 'RAME1965');
   const bServed = new Uint8Array(await (await b.call('GET', `/api/files/${fileRow!.id}`)).arrayBuffer());
   assert.deepEqual(Buffer.from(bServed), Buffer.from(png()));
-  assert.equal((await b.call('POST', '/api/setup/restore', fd)).status, 409);
+  assert.equal((await b.call('POST', '/api/setup/restore/finish', { ...opened.manifest, files })).status, 409);
 });
 
 test('login is rate limited and does not reveal which emails exist', async () => {
   const a = await makeInstance();
-  await a.json('POST', '/api/setup', { familyName: 'F', name: 'A', email: 'a@example.com', password: 'long enough pw' });
+  await a.json('POST', '/api/setup', { familyName: 'F', name: 'A', email: 'a@example.com', password: await P('a@example.com', 'long enough pw') });
   a.setCookie('');
-  const unknown = await a.call('POST', '/api/auth/login', { email: 'nobody@example.com', password: 'whatever123' });
-  const wrong = await a.call('POST', '/api/auth/login', { email: 'a@example.com', password: 'whatever123' });
+  const wrongProof = await P('a@example.com', 'whatever123');
+  const unknown = await a.call('POST', '/api/auth/login', { email: 'nobody@example.com', password: wrongProof });
+  const wrong = await a.call('POST', '/api/auth/login', { email: 'a@example.com', password: wrongProof });
   assert.deepEqual(await unknown.json(), await wrong.json());
   let last = 0;
-  for (let i = 0; i < 11; i++) last = (await a.call('POST', '/api/auth/login', { email: 'a@example.com', password: 'nope' + i })).status;
+  for (let i = 0; i < 11; i++) last = (await a.call('POST', '/api/auth/login', { email: 'a@example.com', password: wrongProof })).status;
   assert.equal(last, 429);
+  await cleanup(a.svc); // daily housekeeping (Node timer / Workers cron) runs cleanly
 });

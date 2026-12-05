@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { api, apiBlob } from '../api';
+import { api } from '../api';
 import { RecoveryCodes } from '../components/RecoveryCodes';
 import { copyText, Field, Icon, Loading, Overlay, toast, useAction, useLoad } from '../components/ui';
 import { useCatalog } from '../lib/catalog';
 import { formatTime } from '../lib/format';
 import type { DocType, Person, Role } from '../types';
+import { downloadBackup } from '../lib/backup';
+import { loginProof, passwordProblem } from '../../../shared/passwords';
 
 export function Settings({ tab }: { tab: string }) {
   const cat = useCatalog();
@@ -47,12 +49,15 @@ function Account() {
   const [regenPassword, setRegenPassword] = useState('');
   const [newCodes, setNewCodes] = useState<string[] | null>(null);
   const [changePw, changing] = useAction(async () => {
-    await api('/me/password', { method: 'POST', body: pw });
+    const problem = passwordProblem(pw.newPassword);
+    if (problem) throw new Error(problem);
+    const [currentPassword, newPassword] = await Promise.all([loginProof(cat.user.email, pw.currentPassword), loginProof(cat.user.email, pw.newPassword)]);
+    await api('/me/password', { method: 'POST', body: { currentPassword, newPassword } });
     setPw({ currentPassword: '', newPassword: '' });
     toast('Password changed. Other devices were signed out.');
   });
   const [makeCodes, making] = useAction(async () => {
-    setNewCodes((await api('/me/recovery-codes', { method: 'POST', body: { password: regenPassword } })).recoveryCodes);
+    setNewCodes((await api('/me/recovery-codes', { method: 'POST', body: { password: await loginProof(cat.user.email, regenPassword) } })).recoveryCodes);
     setRegenPassword('');
     codes.reload();
   });
@@ -345,15 +350,15 @@ function Members() {
 function Backup() {
   const [passphrase, setPassphrase] = useState('');
   const [confirmPass, setConfirmPass] = useState('');
+  const [progress, setProgress] = useState('');
   const [run, busy] = useAction(async () => {
+    if (passphrase.length < 12) throw new Error('Use a passphrase of at least 12 characters');
     if (passphrase !== confirmPass) throw new Error('The two passphrases don’t match');
-    const blob = await apiBlob('/backup', { method: 'POST', body: { passphrase } });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `kagaz-backup-${new Date().toISOString().slice(0, 10)}.kagaz`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    try {
+      await downloadBackup(passphrase, setProgress);
+    } finally {
+      setProgress('');
+    }
     setPassphrase('');
     setConfirmPass('');
     toast('Backup downloaded');
@@ -363,14 +368,14 @@ function Backup() {
       <section className="panel">
         <div className="panel-head"><h2>Download a backup</h2></div>
         <p className="muted" style={{ marginBottom: 16 }}>
-          One encrypted file with every document, version, person and account. Keep it on a USB drive or in your own cloud storage. It can be restored onto any new Kagaz server, or opened without Kagaz using the passphrase.
+          One encrypted file with every document, version, person and account. It’s put together and encrypted on this device. Keep it on a USB drive or in your own cloud storage. It can be restored onto any new Kagaz server, or opened without Kagaz using the passphrase.
         </p>
         <form className="stack" onSubmit={(e) => (e.preventDefault(), run())}>
           <Field label="Backup passphrase" hint="At least 12 characters. Write it down: without it the backup can’t be opened.">
             <input type="password" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} autoComplete="new-password" minLength={12} required />
           </Field>
           <Field label="Repeat passphrase"><input type="password" value={confirmPass} onChange={(e) => setConfirmPass(e.target.value)} autoComplete="new-password" required /></Field>
-          <div className="row end"><button className="btn primary" disabled={busy}><Icon name="download" /> {busy ? 'Preparing…' : 'Download backup'}</button></div>
+          <div className="row end"><button className="btn primary" disabled={busy}><Icon name="download" /> {busy ? progress || 'Preparing…' : 'Download backup'}</button></div>
         </form>
       </section>
       <section className="panel">

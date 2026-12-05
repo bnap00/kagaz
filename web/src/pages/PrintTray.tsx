@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Empty, Icon, useAction } from '../components/ui';
 import { downloadPrintPdf, printDocuments } from '../lib/print';
 import { tray, useTray } from '../lib/tray';
@@ -5,8 +6,16 @@ import { tray, useTray } from '../lib/tray';
 export function PrintTray() {
   const items = useTray();
   const request = () => items.map((i) => ({ versionId: i.versionId, layout: i.layout, copies: i.copies }));
-  const [print, printing] = useAction(() => printDocuments(request()));
-  const [download, downloading] = useAction(() => downloadPrintPdf(request()));
+  const [progress, setProgress] = useState('');
+  const withProgress = (fn: typeof printDocuments) => async () => {
+    try {
+      await fn(request(), setProgress);
+    } finally {
+      setProgress('');
+    }
+  };
+  const [print, printing] = useAction(withProgress(printDocuments));
+  const [download, downloading] = useAction(withProgress(downloadPrintPdf));
   const sheets = items.reduce((n, i) => n + i.copies, 0);
 
   return (
@@ -54,8 +63,8 @@ export function PrintTray() {
           <div className="print-bar">
             <span className="muted num">{items.length} document{items.length === 1 ? '' : 's'}, {sheets} {sheets === 1 ? 'copy' : 'copies'}</span>
             <div className="row">
-              <button className="btn" onClick={download} disabled={downloading}><Icon name="download" /> {downloading ? 'Preparing…' : 'Save PDF'}</button>
-              <button className="btn primary" onClick={print} disabled={printing}><Icon name="print" /> {printing ? 'Preparing…' : 'Print'}</button>
+              <button className="btn" onClick={download} disabled={downloading}><Icon name="download" /> {downloading ? progress || 'Preparing…' : 'Save PDF'}</button>
+              <button className="btn primary" onClick={print} disabled={printing}><Icon name="print" /> {printing ? progress || 'Preparing…' : 'Print'}</button>
             </div>
           </div>
 

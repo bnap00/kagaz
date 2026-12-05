@@ -1,4 +1,3 @@
-import type { Config } from './config.js';
 import type { Vault } from './crypto.js';
 import type { Db } from './db.js';
 import type { Storage } from './storage.js';
@@ -12,8 +11,15 @@ export interface User {
   role: Role;
 }
 
+export interface Settings {
+  /** Public base URL for invite / reset links. Falls back to the request origin. */
+  publicUrl?: string;
+  secureCookies: boolean;
+  maxUploadBytes: number;
+}
+
 export interface Services {
-  cfg: Config;
+  settings: Settings;
   db: Db;
   storage: Storage;
   vault: Vault;

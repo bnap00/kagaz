@@ -3,7 +3,6 @@ import { audit, requireUser, str } from '../auth.js';
 import { HttpError, newId, now, type AppEnv, type Services } from '../context.js';
 import type { Row } from '../db.js';
 import { compareVersionsDesc, deleteFiles, readFileBytes, storeFile, type FileRow } from '../files.js';
-import { buildPrintPdf, type PrintItem, type PrintLayout } from '../print.js';
 
 export const libraryRoutes = new Hono<AppEnv>();
 
@@ -164,8 +163,8 @@ libraryRoutes.post('/documents', async (c) => {
       personId,
       typeId,
       str(body.title, 'Title', { required: true, max: 120 }),
-      svc.vault.encryptField(str(body.number, 'Number', { max: 60 })),
-      svc.vault.encryptField(str(body.notes, 'Notes', { max: 2000 })),
+      await svc.vault.encryptField(str(body.number, 'Number', { max: 60 })),
+      await svc.vault.encryptField(str(body.notes, 'Notes', { max: 2000 })),
       user.id,
       now(),
       now(),
@@ -199,22 +198,22 @@ libraryRoutes.get('/documents/:id', async (c) => {
     person_id: doc.person_id,
     type_id: doc.type_id,
     title: doc.title,
-    number: svc.vault.decryptField(doc.number_enc),
-    notes: svc.vault.decryptField(doc.notes_enc),
+    number: await svc.vault.decryptField(doc.number_enc),
+    notes: await svc.vault.decryptField(doc.notes_enc),
     archived: !!doc.archived,
     created_at: doc.created_at,
     updated_at: doc.updated_at,
-    versions: versions.map((v) => ({
+    versions: await Promise.all(versions.map(async (v) => ({
       id: v.id,
       issued_on: v.issued_on,
       expires_on: v.expires_on,
       period: v.period,
-      notes: svc.vault.decryptField(v.notes_enc),
+      notes: await svc.vault.decryptField(v.notes_enc),
       hasPdfPassword: !!v.pdf_password_enc,
       created_by_name: v.created_by_name,
       created_at: v.created_at,
       files: (filesByVersion.get(v.id) ?? []).map(fileView),
-    })),
+    }))),
   });
 });
 
@@ -230,8 +229,8 @@ libraryRoutes.patch('/documents/:id', async (c) => {
       str(body.person_id, 'Person'),
       str(body.type_id, 'Category', { required: true }),
       str(body.title, 'Title', { required: true, max: 120 }),
-      svc.vault.encryptField(str(body.number, 'Number', { max: 60 })),
-      svc.vault.encryptField(str(body.notes, 'Notes', { max: 2000 })),
+      await svc.vault.encryptField(str(body.number, 'Number', { max: 60 })),
+      await svc.vault.encryptField(str(body.notes, 'Notes', { max: 2000 })),
       body.archived ? 1 : 0,
       now(),
       id,
@@ -274,8 +273,8 @@ libraryRoutes.post('/documents/:id/versions', async (c) => {
       date(body.issued_on, 'Issue date'),
       date(body.expires_on, 'Expiry date'),
       date(body.period, 'Period'),
-      svc.vault.encryptField(str(body.notes, 'Notes', { max: 2000 })),
-      svc.vault.encryptField(str(body.pdf_password, 'PDF password', { max: 100 })),
+      await svc.vault.encryptField(str(body.notes, 'Notes', { max: 2000 })),
+      await svc.vault.encryptField(str(body.pdf_password, 'PDF password', { max: 100 })),
       user.id,
       now(),
     ],
@@ -302,11 +301,11 @@ libraryRoutes.patch('/versions/:id', async (c) => {
     date(body.issued_on, 'Issue date'),
     date(body.expires_on, 'Expiry date'),
     date(body.period, 'Period'),
-    svc.vault.encryptField(str(body.notes, 'Notes', { max: 2000 })),
+    await svc.vault.encryptField(str(body.notes, 'Notes', { max: 2000 })),
   ];
   if ('pdf_password' in body) {
     sets.push('pdf_password_enc = ?');
-    args.push(svc.vault.encryptField(str(body.pdf_password, 'PDF password', { max: 100 })));
+    args.push(await svc.vault.encryptField(str(body.pdf_password, 'PDF password', { max: 100 })));
   }
   await svc.db.run(`UPDATE versions SET ${sets.join(', ')} WHERE id = ?`, [...args, c.req.param('id')]);
   return c.json({ ok: true });
@@ -326,7 +325,7 @@ libraryRoutes.get('/versions/:id/pdf-password', async (c) => {
   const v = await svc.db.get('SELECT pdf_password_enc FROM versions WHERE id = ?', [c.req.param('id')]);
   if (!v) throw new HttpError(404, 'Version not found');
   await audit(c, 'pdf_password_viewed', c.req.param('id'));
-  return c.json({ password: svc.vault.decryptField(v.pdf_password_enc) });
+  return c.json({ password: await svc.vault.decryptField(v.pdf_password_enc) });
 });
 
 /** Add files to an existing version, e.g. the unlocked copy of a password-protected PDF. */
@@ -373,41 +372,27 @@ libraryRoutes.delete('/files/:id', async (c) => {
   return c.json({ ok: true });
 });
 
-// ---- Printing ------------------------------------------------------------------------------
+// ---- Printing -------------------------------------------------------------------------------
+// Print PDFs are built in the browser (shared/print.ts), which also opens locked PDFs with their
+// remembered password. The server only describes versions and records what was printed.
 
-/** Body: { items: [{ versionId, layout?: 'card'|'page', copies?: number, fileIds?: string[] }] } → application/pdf */
-libraryRoutes.post('/print', async (c) => {
+libraryRoutes.get('/versions/:id', async (c) => {
   requireUser(c);
-  const svc = c.get('svc');
+  const v = await c.get('svc').db.get(
+    `SELECT v.id, v.document_id, v.pdf_password_enc, d.title, t.print_layout FROM versions v
+       JOIN documents d ON d.id = v.document_id JOIN doc_types t ON t.id = d.type_id WHERE v.id = ?`,
+    [c.req.param('id')],
+  );
+  if (!v) throw new HttpError(404, 'This version no longer exists');
+  const files = await c.get('svc').db.all('SELECT id, version_id, position, label, name, mime, size, locked FROM files WHERE version_id = ? ORDER BY position', [v.id]);
+  return c.json({ id: v.id, document_id: v.document_id, title: v.title, print_layout: v.print_layout, hasPdfPassword: !!v.pdf_password_enc, files: files.map(fileView) });
+});
+
+libraryRoutes.post('/print/log', async (c) => {
+  requireUser(c);
   const body = await c.req.json();
-  if (!Array.isArray(body.items) || body.items.length === 0) throw new HttpError(400, 'Nothing selected to print');
-  if (body.items.length > 50) throw new HttpError(400, 'Print at most 50 documents at a time');
-  const items: PrintItem[] = [];
-  for (const it of body.items) {
-    const v = await svc.db.get(
-      `SELECT v.id, d.title, t.print_layout FROM versions v
-         JOIN documents d ON d.id = v.document_id JOIN doc_types t ON t.id = d.type_id WHERE v.id = ?`,
-      [String(it.versionId)],
-    );
-    if (!v) throw new HttpError(404, 'A selected document no longer exists');
-    let files = await svc.db.all<FileRow>('SELECT * FROM files WHERE version_id = ? ORDER BY position', [v.id]);
-    if (Array.isArray(it.fileIds) && it.fileIds.length) files = files.filter((f) => it.fileIds.includes(f.id));
-    items.push({
-      title: v.title,
-      layout: (LAYOUTS.includes(it.layout) ? it.layout : v.print_layout) as PrintLayout,
-      copies: Math.max(1, Math.min(20, Number(it.copies) || 1)),
-      files: await Promise.all(
-        files.map(async (f) => ({ name: f.name ?? f.label ?? 'file', mime: f.mime, locked: !!f.locked, bytes: await readFileBytes(svc, f) })),
-      ),
-    });
-  }
-  const pdf = await buildPrintPdf(items);
-  await audit(c, 'print', null, items.map((i) => `${i.title} ×${i.copies}`).join(', '));
-  return c.body(new Uint8Array(pdf), 200, {
-    'content-type': 'application/pdf',
-    'content-disposition': 'inline; filename="kagaz-print.pdf"',
-    'cache-control': 'no-store',
-  });
+  await audit(c, 'print', null, str(body.summary, 'Summary', { max: 500 }));
+  return c.json({ ok: true });
 });
 
 // ---- helpers ---------------------------------------------------------------------------------

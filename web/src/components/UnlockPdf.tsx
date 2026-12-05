@@ -2,7 +2,11 @@ import { useState } from 'react';
 import { Field, Icon, Overlay } from './ui';
 import { PASSWORD_HINTS, unlockPdf, WrongPasswordError } from '../lib/prepare';
 
+export type UnlockMode = 'copy' | 'remember';
+
 export interface UnlockResult {
+  mode: UnlockMode;
+  /** Printable page images (mode "copy" only). */
   pages: File[];
   password: string;
   keepOriginal: boolean;
@@ -10,12 +14,15 @@ export interface UnlockResult {
 }
 
 /**
- * Unlock a password-protected PDF in the browser. The password and the PDF are
- * processed locally with pdf.js; only the resulting page images are uploaded.
+ * Unlock a password-protected PDF in the browser (pdf.js). Two ways to make it print quickly:
+ *  - copy: save printable pages now (optionally keep the locked original and the password)
+ *  - remember: keep the PDF locked, store its password encrypted; printing opens it automatically
+ * The password is checked here first, so a typo is caught before anything is saved.
  */
 export function UnlockPdf({ file, onCancel, onUnlocked, context = '' }: { file: File; onCancel: () => void; onUnlocked: (r: UnlockResult) => void | Promise<void>; context?: string }) {
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
+  const [mode, setMode] = useState<UnlockMode>('copy');
   const [keepOriginal, setKeepOriginal] = useState(true);
   const [rememberPassword, setRememberPassword] = useState(true);
   const [progress, setProgress] = useState<string | null>(null);
@@ -27,8 +34,9 @@ export function UnlockPdf({ file, onCancel, onUnlocked, context = '' }: { file: 
     setError(null);
     try {
       setProgress('Opening…');
-      const pages = await unlockPdf(file, password, (n, total) => setProgress(`Preparing page ${n} of ${total}…`));
-      await onUnlocked({ pages, password, keepOriginal, rememberPassword });
+      const pages = await unlockPdf(file, password, (n, total) => setProgress(mode === 'copy' ? `Preparing page ${n} of ${total}…` : 'Checking…'), mode === 'remember' ? 1 : undefined);
+      setProgress('Saving…');
+      await onUnlocked(mode === 'copy' ? { mode, pages, password, keepOriginal, rememberPassword } : { mode, pages: [], password, keepOriginal: true, rememberPassword: true });
     } catch (err) {
       setError(err instanceof WrongPasswordError ? err.message : `Could not unlock: ${(err as Error).message}`);
     } finally {
@@ -40,7 +48,7 @@ export function UnlockPdf({ file, onCancel, onUnlocked, context = '' }: { file: 
     <Overlay title="Unlock PDF" onClose={onCancel}>
       <form onSubmit={submit} className="stack">
         <p className="muted">
-          <Icon name="lock" size={15} /> <strong>{file.name}</strong> is password protected. Unlock it once and Kagaz saves a printable copy, so nobody has to remember the password again.
+          <Icon name="lock" size={15} /> <strong>{file.name}</strong> is password protected. Enter it once and Kagaz takes care of it from then on.
         </p>
         {(hints.length ? hints : PASSWORD_HINTS.slice(0, 2)).map((h) => (
           <div className="hint" key={h.hint}>{h.hint}</div>
@@ -52,12 +60,34 @@ export function UnlockPdf({ file, onCancel, onUnlocked, context = '' }: { file: 
           </div>
         </Field>
         {error && <div className="error">{error}</div>}
-        <label className="check"><input type="checkbox" checked={keepOriginal} onChange={(e) => setKeepOriginal(e.target.checked)} /> Also keep the original locked PDF (for official/digital submissions)</label>
-        <label className="check"><input type="checkbox" checked={rememberPassword} onChange={(e) => setRememberPassword(e.target.checked)} /> Remember the password in Kagaz (stored encrypted)</label>
-        <p className="fine">The password is used only in this browser to open the file. It is sent to the server only if you choose to remember it.</p>
+
+        <div className="choice" role="radiogroup" aria-label="How to keep it">
+          <label className={`choice-item ${mode === 'copy' ? 'on' : ''}`}>
+            <input type="radio" name="unlock-mode" checked={mode === 'copy'} onChange={() => setMode('copy')} />
+            <span>
+              <strong>Save an unlocked copy</strong>
+              <span className="fine">Printable pages are saved now. Fastest to print and view.</span>
+            </span>
+          </label>
+          <label className={`choice-item ${mode === 'remember' ? 'on' : ''}`}>
+            <input type="radio" name="unlock-mode" checked={mode === 'remember'} onChange={() => setMode('remember')} />
+            <span>
+              <strong>Keep it locked, remember the password</strong>
+              <span className="fine">The original file stays as it is. Kagaz opens it with the saved password whenever you print.</span>
+            </span>
+          </label>
+        </div>
+
+        {mode === 'copy' && (
+          <>
+            <label className="check"><input type="checkbox" checked={keepOriginal} onChange={(e) => setKeepOriginal(e.target.checked)} /> Also keep the original locked PDF (for official/digital submissions)</label>
+            <label className="check"><input type="checkbox" checked={rememberPassword} onChange={(e) => setRememberPassword(e.target.checked)} /> Remember the password (stored encrypted)</label>
+          </>
+        )}
+        <p className="fine">The PDF is opened only in this browser. A remembered password is stored encrypted, and every time someone views it is logged.</p>
         <div className="row end">
           <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>
-          <button className="btn primary" disabled={!!progress || !password}>{progress ?? 'Unlock'}</button>
+          <button className="btn primary" disabled={!!progress || !password}>{progress ?? (mode === 'copy' ? 'Unlock and save' : 'Check and remember')}</button>
         </div>
       </form>
     </Overlay>

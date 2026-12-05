@@ -9,19 +9,20 @@ Many official PDFs in India arrive locked with a password:
 | Bank and card statements | Varies: often part of the name + date of birth, or customer ID. Check the bank's email. |
 | Utility bills | Sometimes the consumer / account number |
 
-A locked PDF can't be merged into a print job, and nobody wants to look up the password every time. So Kagaz unlocks it **once**:
+Kagaz asks for the password **once**, checks it in your browser, and then gives you two ways to make the document print quickly:
 
-1. Add the PDF as usual. Kagaz notices it's locked and asks for the password, with a hint for the document type.
-2. The PDF is opened **in your browser** with pdf.js. Each page is rendered at print quality (about 200 dpi) and saved as a normal printable page.
-3. Optional, and on by default:
-   - **Keep the original locked PDF.** Useful when an office wants the digitally signed file itself. It's stored, marked as locked, and left out of print jobs automatically.
-   - **Remember the password.** It's stored encrypted, so family members can open the original later (**Show PDF password** on the document; each reveal is logged).
+| Choice | What's stored | Printing |
+|---|---|---|
+| **Save an unlocked copy** (default) | Printable pages, rendered at about 200 dpi. Optionally the original locked PDF and its password too. | Instant, like any photo. |
+| **Keep it locked, remember the password** | The original PDF exactly as downloaded, plus its password (encrypted). | Kagaz opens the PDF with the saved password while building the print job, in the browser. No typing. |
 
-Already uploaded a locked PDF? Open the document and press **Unlock to print** on it.
+Pick **unlocked copy** when you mostly print it. Pick **keep locked** when you need to hand over the original digitally signed file (some offices ask for the e-Aadhaar PDF itself) and still want one-tap printing.
+
+Already uploaded a locked PDF? Open the document and press **Unlock to print** on it; the same two choices appear. Anyone in the family can see a remembered password with **Show PDF password**, and each view is logged in **Settings › Activity**.
 
 ## Privacy
 
-The password and the decrypted content are handled on your device. The server receives only the printable page images, plus the password if you chose to remember it. If the server ever receives a locked PDF (for example through the API), it detects that and stores the PDF as locked rather than failing.
+The PDF is opened and rendered on your device, never on the server. The server receives the printable page images (unlocked copy) or the original file, plus the password only if you chose to remember it. It is stored encrypted with `MASTER_KEY`. If the server ever receives a locked PDF (for example through the API), it detects that and stores the PDF as locked rather than failing.
 
 ## Why page images and not an unlocked PDF?
 

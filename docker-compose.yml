@@ -1,5 +1,5 @@
 # Simplest setup: one container, everything stored in ./data on this machine.
-#   1. cp .env.example .env   and set MASTER_KEY (openssl rand -base64 32)
+#   1. cp docker.env.example .env   and set MASTER_KEY (openssl rand -base64 32)
 #   2. docker compose up -d   then open http://localhost:8080
 services:
   kagaz:

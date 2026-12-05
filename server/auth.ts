@@ -1,7 +1,6 @@
 import type { Context, MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
-import { getConnInfo } from '@hono/node-server/conninfo';
-import { hashPassword, normalizeRecoveryCode, randomToken, recoveryCode, sha256 } from './crypto.js';
+import { hashProof, isProof, normalizeRecoveryCode, randomToken, recoveryCode, sha256 } from './crypto.js';
 import { HttpError, newId, now, type AppEnv, type Role, type Services, type User } from './context.js';
 
 export const SESSION_COOKIE = 'kagaz_session';
@@ -9,22 +8,21 @@ const SESSION_TTL = 30 * 24 * 3600 * 1000;
 const ROLE_RANK: Record<Role, number> = { viewer: 0, editor: 1, admin: 2 };
 
 export function clientIp(c: Context): string {
-  const fwd = c.req.header('x-forwarded-for')?.split(',')[0]?.trim();
-  if (fwd) return fwd;
-  try {
-    return getConnInfo(c).remote.address ?? 'unknown';
-  } catch {
-    return 'unknown';
-  }
+  return (
+    c.req.header('cf-connecting-ip') ??
+    c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ??
+    // @hono/node-server exposes the raw Node request as env.incoming
+    (c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined)?.incoming?.socket?.remoteAddress ??
+    'unknown'
+  );
 }
 
 export async function audit(c: Context<AppEnv>, action: string, target?: string | null, detail?: string | null) {
-  const svc = c.get('svc');
-  await svc.db.run('INSERT INTO audit (user_id, action, target, detail, ip, at) VALUES (?, ?, ?, ?, ?, ?)', [
+  await c.get('svc').db.run('INSERT INTO audit (user_id, action, target, detail, ip, at) VALUES (?, ?, ?, ?, ?, ?)', [
     c.get('user')?.id ?? null,
     action,
     target ?? null,
-    detail ?? null,
+    detail?.slice(0, 500) ?? null,
     clientIp(c),
     now(),
   ]);
@@ -34,24 +32,18 @@ export async function startSession(c: Context<AppEnv>, userId: string) {
   const svc = c.get('svc');
   const token = randomToken();
   await svc.db.run('INSERT INTO sessions (token_hash, user_id, user_agent, created_at, expires_at) VALUES (?, ?, ?, ?, ?)', [
-    sha256(token),
+    await sha256(token),
     userId,
     c.req.header('user-agent')?.slice(0, 200) ?? null,
     now(),
     now() + SESSION_TTL,
   ]);
-  setCookie(c, SESSION_COOKIE, token, {
-    httpOnly: true,
-    secure: svc.cfg.secureCookies,
-    sameSite: 'Lax',
-    path: '/',
-    maxAge: SESSION_TTL / 1000,
-  });
+  setCookie(c, SESSION_COOKIE, token, { httpOnly: true, secure: svc.settings.secureCookies, sameSite: 'Lax', path: '/', maxAge: SESSION_TTL / 1000 });
 }
 
 export async function endSession(c: Context<AppEnv>) {
   const token = getCookie(c, SESSION_COOKIE);
-  if (token) await c.get('svc').db.run('DELETE FROM sessions WHERE token_hash = ?', [sha256(token)]);
+  if (token) await c.get('svc').db.run('DELETE FROM sessions WHERE token_hash = ?', [await sha256(token)]);
   deleteCookie(c, SESSION_COOKIE, { path: '/' });
 }
 
@@ -61,17 +53,16 @@ export const loadUser: MiddlewareHandler<AppEnv> = async (c, next) => {
   const token = getCookie(c, SESSION_COOKIE);
   if (token) {
     const db = c.get('svc').db;
-    const row = await db.get<User & { expires_at: number; token_hash: string }>(
-      `SELECT u.id, u.email, u.name, u.role, s.expires_at, s.token_hash
+    const hash = await sha256(token);
+    const row = await db.get<User & { expires_at: number }>(
+      `SELECT u.id, u.email, u.name, u.role, s.expires_at
          FROM sessions s JOIN users u ON u.id = s.user_id
         WHERE s.token_hash = ? AND u.disabled = 0`,
-      [sha256(token)],
+      [hash],
     );
     if (row && row.expires_at > now()) {
       c.set('user', { id: row.id, email: row.email, name: row.name, role: row.role });
-      if (row.expires_at - now() < SESSION_TTL / 2) {
-        await db.run('UPDATE sessions SET expires_at = ? WHERE token_hash = ?', [now() + SESSION_TTL, row.token_hash]);
-      }
+      if (row.expires_at - now() < SESSION_TTL / 2) await db.run('UPDATE sessions SET expires_at = ? WHERE token_hash = ?', [now() + SESSION_TTL, hash]);
     }
   }
   await next();
@@ -83,9 +74,7 @@ export const loadUser: MiddlewareHandler<AppEnv> = async (c, next) => {
  * fetches with custom headers need a CORS preflight that we never approve.
  */
 export const csrfGuard: MiddlewareHandler<AppEnv> = async (c, next) => {
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(c.req.method) && c.req.header('x-kagaz') !== '1') {
-    throw new HttpError(403, 'Missing X-Kagaz header');
-  }
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(c.req.method) && c.req.header('x-kagaz') !== '1') throw new HttpError(403, 'Missing X-Kagaz header');
   await next();
 };
 
@@ -96,32 +85,27 @@ export function requireUser(c: Context<AppEnv>, minRole: Role = 'viewer'): User 
   return user;
 }
 
-// ---- Brute force protection -------------------------------------------------------
+// ---- Brute force protection (stored in the database, so it works across Worker isolates) ----
 
-const attempts = new Map<string, { count: number; resetAt: number }>();
-
-export function rateLimit(key: string, max = 10, windowMs = 15 * 60 * 1000) {
+export async function rateLimit(c: Context<AppEnv>, key: string, max = 10, windowMs = 15 * 60 * 1000) {
+  const db = c.get('svc').db;
   const t = now();
-  const entry = attempts.get(key);
-  if (!entry || entry.resetAt < t) {
-    attempts.set(key, { count: 1, resetAt: t + windowMs });
+  const row = await db.get<{ count: number; reset_at: number }>('SELECT count, reset_at FROM attempts WHERE key = ?', [key]);
+  if (!row || row.reset_at < t) {
+    await db.run('INSERT INTO attempts (key, count, reset_at) VALUES (?, 1, ?) ON CONFLICT(key) DO UPDATE SET count = 1, reset_at = excluded.reset_at', [key, t + windowMs]);
     return;
   }
-  entry.count++;
-  if (entry.count > max) {
-    throw new HttpError(429, `Too many attempts. Try again in ${Math.ceil((entry.resetAt - t) / 60000)} minutes.`);
-  }
+  if (row.count >= max) throw new HttpError(429, `Too many attempts. Try again in ${Math.ceil((row.reset_at - t) / 60000)} minutes.`);
+  await db.run('UPDATE attempts SET count = count + 1 WHERE key = ?', [key]);
 }
-export const clearRateLimit = (key: string) => attempts.delete(key);
+export const clearRateLimit = (c: Context<AppEnv>, key: string) => c.get('svc').db.run('DELETE FROM attempts WHERE key = ?', [key]);
 
 // ---- Validation helpers ----------------------------------------------------------
 
-export function validatePassword(password: unknown): string {
-  if (typeof password !== 'string' || password.length < 10) {
-    throw new HttpError(400, 'Use a password of at least 10 characters. A short sentence works well.');
-  }
-  if (password.length > 256) throw new HttpError(400, 'Password is too long');
-  return password;
+/** Passwords arrive as browser-stretched login proofs (shared/passwords.ts), never in plain text. */
+export function validateProof(value: unknown, field = 'password'): string {
+  if (!isProof(value)) throw new HttpError(400, `Invalid ${field}. Please reload the page and try again.`);
+  return value;
 }
 
 export function validateEmail(email: unknown): string {
@@ -143,15 +127,14 @@ export function str(value: unknown, field: string, { required = false, max = 200
 
 // ---- Users & recovery codes -------------------------------------------------------
 
-export async function createUser(svc: Services, input: { email: string; name: string; password: string; role: Role }) {
-  const exists = await svc.db.get('SELECT id FROM users WHERE email = ?', [input.email]);
-  if (exists) throw new HttpError(409, 'An account with this email already exists');
+export async function createUser(svc: Services, input: { email: string; name: string; proof: string; role: Role }) {
+  if (await svc.db.get('SELECT id FROM users WHERE email = ?', [input.email])) throw new HttpError(409, 'An account with this email already exists');
   const id = newId();
   await svc.db.run('INSERT INTO users (id, email, name, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?, ?)', [
     id,
     input.email,
     input.name,
-    await hashPassword(input.password),
+    await hashProof(input.proof),
     input.role,
     now(),
   ]);
@@ -161,29 +144,33 @@ export async function createUser(svc: Services, input: { email: string; name: st
 /** Replaces a user's recovery codes with 10 fresh ones and returns them (shown once). */
 export async function issueRecoveryCodes(svc: Services, userId: string): Promise<string[]> {
   const codes = Array.from({ length: 10 }, recoveryCode);
+  const hashes = await Promise.all(codes.map((code) => sha256(normalizeRecoveryCode(code))));
   await svc.db.batch([
     { sql: 'DELETE FROM recovery_codes WHERE user_id = ?', args: [userId] },
-    ...codes.map((code) => ({
-      sql: 'INSERT INTO recovery_codes (id, user_id, code_hash) VALUES (?, ?, ?)',
-      args: [newId(), userId, sha256(normalizeRecoveryCode(code))],
-    })),
+    ...hashes.map((h) => ({ sql: 'INSERT INTO recovery_codes (id, user_id, code_hash) VALUES (?, ?, ?)', args: [newId(), userId, h] })),
   ]);
   return codes;
 }
 
-export async function createToken(
-  svc: Services,
-  kind: 'invite' | 'reset',
-  opts: { userId?: string; role?: Role; createdBy?: string; ttlHours: number },
-) {
+export async function createToken(svc: Services, kind: 'invite' | 'reset', opts: { userId?: string; role?: Role; createdBy?: string; ttlHours: number }) {
   const token = randomToken(24);
   await svc.db.run(
     'INSERT INTO tokens (token_hash, kind, user_id, role, created_by, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    [sha256(token), kind, opts.userId ?? null, opts.role ?? null, opts.createdBy ?? null, now(), now() + opts.ttlHours * 3600_000],
+    [await sha256(token), kind, opts.userId ?? null, opts.role ?? null, opts.createdBy ?? null, now(), now() + opts.ttlHours * 3600_000],
   );
   return token;
 }
 
 export function baseUrl(c: Context<AppEnv>) {
-  return c.get('svc').cfg.publicUrl ?? new URL(c.req.url).origin;
+  return c.get('svc').settings.publicUrl ?? new URL(c.req.url).origin;
+}
+
+/** Housekeeping, cheap enough to run on a timer (Node) or a daily cron (Workers). */
+export async function cleanup(svc: Services) {
+  const t = now();
+  await svc.db.batch([
+    { sql: 'DELETE FROM sessions WHERE expires_at < ?', args: [t] },
+    { sql: 'DELETE FROM tokens WHERE expires_at < ?', args: [t - 7 * 86400_000] },
+    { sql: 'DELETE FROM attempts WHERE reset_at < ?', args: [t] },
+  ]);
 }

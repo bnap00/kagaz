@@ -3,6 +3,13 @@ import { api } from '../api';
 import { RecoveryCodes } from '../components/RecoveryCodes';
 import { Field, Icon, Loading, useAction, useLoad } from '../components/ui';
 import { go } from '../router';
+import { restoreBackup } from '../lib/backup';
+import { loginProof, passwordProblem } from '../../../shared/passwords';
+
+function checkNew(password: string) {
+  const problem = passwordProblem(password);
+  if (problem) throw new Error(problem);
+}
 
 function AuthFrame({ children }: { children: React.ReactNode }) {
   return (
@@ -37,7 +44,11 @@ export function Setup({ onDone }: { onDone: () => void }) {
   const [codes, setCodes] = useState<string[] | null>(null);
   const [restoring, setRestoring] = useState(false);
   const set = (k: keyof typeof form) => (v: string) => setForm({ ...form, [k]: v });
-  const [submit, busy] = useAction(async () => setCodes((await api('/setup', { method: 'POST', body: form })).recoveryCodes));
+  const [submit, busy] = useAction(async () => {
+    checkNew(form.password);
+    const password = await loginProof(form.email, form.password);
+    setCodes((await api('/setup', { method: 'POST', body: { ...form, password } })).recoveryCodes);
+  });
 
   if (codes) {
     return (
@@ -79,11 +90,13 @@ function Restore({ onCancel, onDone }: { onCancel: () => void; onDone: () => voi
   const [file, setFile] = useState<File | null>(null);
   const [passphrase, setPassphrase] = useState('');
   const [result, setResult] = useState<{ users: number; documents: number; files: number } | null>(null);
+  const [progress, setProgress] = useState('');
   const [submit, busy] = useAction(async () => {
-    const fd = new FormData();
-    fd.append('file', file!);
-    fd.append('passphrase', passphrase);
-    setResult(await api('/setup/restore', { method: 'POST', body: fd }));
+    try {
+      setResult(await restoreBackup(file!, passphrase, setProgress));
+    } finally {
+      setProgress('');
+    }
   });
   if (result) {
     return (
@@ -99,7 +112,7 @@ function Restore({ onCancel, onDone }: { onCancel: () => void; onDone: () => voi
   return (
     <AuthFrame>
       <h1>Restore from a backup</h1>
-      <p className="sub">Choose a <code>.kagaz</code> backup file and enter the passphrase it was made with.</p>
+      <p className="sub">Choose a <code>.kagaz</code> backup file and enter the passphrase it was made with. It’s opened on this device; the passphrase isn’t sent anywhere.</p>
       <form className="stack" onSubmit={(e) => (e.preventDefault(), submit())}>
         <Field label="Backup file">
           <input type="file" accept=".kagaz,application/octet-stream" onChange={(e) => setFile(e.target.files?.[0] ?? null)} required />
@@ -107,7 +120,7 @@ function Restore({ onCancel, onDone }: { onCancel: () => void; onDone: () => voi
         <Field label="Backup passphrase">
           <PasswordInput value={passphrase} onChange={setPassphrase} autoComplete="off" />
         </Field>
-        <button className="btn primary large block" disabled={busy || !file}>{busy ? 'Restoring…' : 'Restore'}</button>
+        <button className="btn primary large block" disabled={busy || !file}>{busy ? progress || 'Restoring…' : 'Restore'}</button>
         <button type="button" className="btn ghost block" onClick={onCancel}>Back</button>
       </form>
     </AuthFrame>
@@ -123,7 +136,7 @@ export function Login({ familyName, onDone }: { familyName: string; onDone: () =
   const [login, busy] = useAction(async () => {
     setError(null);
     try {
-      await api('/auth/login', { method: 'POST', body: { email, password } });
+      await api('/auth/login', { method: 'POST', body: { email, password: await loginProof(email, password) } });
       onDone();
     } catch (e) {
       setError((e as Error).message);
@@ -132,7 +145,8 @@ export function Login({ familyName, onDone }: { familyName: string; onDone: () =
   const [recover, recovering] = useAction(async () => {
     setError(null);
     try {
-      await api('/auth/recover', { method: 'POST', body: { email, code, newPassword: password } });
+      checkNew(password);
+      await api('/auth/recover', { method: 'POST', body: { email, code, newPassword: await loginProof(email, password) } });
       onDone();
     } catch (e) {
       setError((e as Error).message);
@@ -188,9 +202,10 @@ export function TokenPage({ token, onDone }: { token: string; onDone: () => void
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [codes, setCodes] = useState<string[] | null>(null);
   const [submit, busy] = useAction(async () => {
+    checkNew(form.password);
     const res = info.data?.kind === 'invite'
-      ? await api('/auth/accept-invite', { method: 'POST', body: { token, ...form } })
-      : await api('/auth/reset', { method: 'POST', body: { token, password: form.password } });
+      ? await api('/auth/accept-invite', { method: 'POST', body: { token, ...form, password: await loginProof(form.email, form.password) } })
+      : await api('/auth/reset', { method: 'POST', body: { token, password: await loginProof(info.data!.email!, form.password) } });
     setCodes(res.recoveryCodes);
   });
   const finish = () => {
