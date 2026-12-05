@@ -13,12 +13,12 @@ Kagaz asks for the password **once**, checks it in your browser, and then gives 
 
 | Choice | What's stored | Printing |
 |---|---|---|
-| **Save an unlocked copy** (default) | Printable pages, rendered at about 200 dpi. Optionally the original locked PDF and its password too. | Instant, like any photo. |
+| **Save an unlocked copy** (default) | Printable pages, rendered at about 200 dpi. Also the original locked PDF and its password, unless you untick them. | Instant, like any photo. |
 | **Keep it locked, remember the password** | The original PDF exactly as downloaded, plus its password (encrypted). | Kagaz opens the PDF with the saved password while building the print job, in the browser. No typing. |
 
 Pick **unlocked copy** when you mostly print it. Pick **keep locked** when you need to hand over the original digitally signed file (some offices ask for the e-Aadhaar PDF itself) and still want one-tap printing.
 
-Already uploaded a locked PDF? Open the document and press **Unlock to print** on it; the same two choices appear. Anyone with access to the vault can see a remembered password with **Show PDF password**, and each view is logged in **Settings › Activity**.
+Already uploaded a locked PDF? Open the document and press **Unlock to print** on it (editors and admins); the same two choices appear. Anyone with access to the vault can see a remembered password with **Show PDF password**, and each view is logged in **Settings › Activity**.
 
 ## Privacy
 

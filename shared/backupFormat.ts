@@ -9,7 +9,8 @@ import { concat, own, randomBytes, utf8 } from './encoding.js';
  * server never needs the CPU time (or the passphrase). scripts/decrypt-backup.mjs opens it offline.
  */
 export const BACKUP_FORMAT = 'kagaz-backup';
-export const BACKUP_VERSION = 2;
+/** 3: users carry their two-step sign-in secret (totp_secret) and last used step. */
+export const BACKUP_VERSION = 3;
 const MAGIC = utf8('KAGAZBK1');
 const ITERATIONS = 600_000;
 
@@ -39,6 +40,8 @@ export interface BackupManifest {
   files: BackupFileMeta[];
   /** 2FA backup codes, decrypted (version 2 and later). */
   twofa?: Record<string, unknown>[];
+  /** How many other members' private 2FA entries were left out of this backup. */
+  twofaLeftOut?: number;
 }
 
 async function passKey(passphrase: string, salt: Uint8Array) {

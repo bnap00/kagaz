@@ -69,7 +69,7 @@
 <ol class="steps">
   <li>As an admin, open <strong>Settings › Backup</strong>.</li>
   <li>Choose a passphrase of at least 12 characters and write it down. Without it, the backup can't be opened.</li>
-  <li>Press <strong>Download backup</strong>. You get one <code>.kagaz</code> file with every record and file.</li>
+  <li>Enter your own password and press <strong>Download backup</strong>. You get one <code>.kagaz</code> file with every record and file. It includes your own <a href="/docs/2fa-codes/">2FA backup codes</a> and codes shared with admins, but not other members' private codes (unless the server owner allows it and you tick the box): they keep their own printed copy. It also holds everyone's two-step sign-in secrets, so guard the file and passphrase. Each download appears in <strong>Settings › Activity</strong>.</li>
 </ol>
 <p>The backup is built and encrypted in your browser (PBKDF2 with 600,000 iterations, then AES-256-GCM), so the passphrase never leaves your device. Keep backups somewhere other than the server: a USB drive, another cloud account, or both. A monthly backup is a good habit.</p>
 <p>A backup does not depend on <code>MASTER_KEY</code>. With a recent backup and its passphrase you can rebuild everything even if the server and its key are gone.</p>
@@ -80,12 +80,12 @@
   <li>On its first screen choose <strong>Restore from a backup</strong>.</li>
   <li>Pick the <code>.kagaz</code> file and enter its passphrase.</li>
 </ol>
-<p>Everyone keeps their passwords and recovery codes. Backups work across setups: back up from Docker and restore on Cloudflare, or the other way round.</p>
+<p>Everyone keeps their passwords, recovery codes and two-step sign-in. Members re-add any private 2FA codes that were left out of the backup. Backups work across setups: back up from Docker and restore on Cloudflare, or the other way round.</p>
 
 <h2 id="offline">Opening a backup without Kagaz</h2>
 <p>If Kagaz itself is ever gone, the repository has a small script that needs only Node.js:</p>
 <pre><code>node scripts/decrypt-backup.mjs kagaz-backup-2026-12-05.kagaz backup.zip</code></pre>
-<p>The zip contains <code>manifest.json</code> (every record, decrypted) and <code>files/&lt;id&gt;</code> (each original file).</p>
+<p>It asks for the passphrase (or reads <code>KAGAZ_BACKUP_PASSPHRASE</code>). The zip contains <code>manifest.json</code> (every record, decrypted) and <code>files/&lt;id&gt;</code> (each original file).</p>
 
 <h2 id="moving">Moving to another server</h2>
 <p>Download a backup on the old server, start the new one, and restore it. The new server can use a different <code>MASTER_KEY</code>. Then point your domain at the new server and update <code>PUBLIC_URL</code>.</p>
@@ -93,12 +93,12 @@
 <h2 id="forgot">Forgotten passwords</h2>
 <p>Passwords only protect sign-in. They don't encrypt documents, which is why they can always be reset safely. There are three ways back in:</p>
 <ol class="steps">
-  <li><strong>Recovery code.</strong> On the sign-in page, press <strong>Forgot password?</strong> and enter your email and one of your ten recovery codes. Each code works once. Make new ones any time in <strong>Settings › Account</strong>.</li>
-  <li><strong>Reset link from an admin.</strong> An admin opens <strong>Settings › Members</strong>, presses <strong>Reset password</strong> next to your name, and sends you the link. It works once and lasts 24 hours.</li>
+  <li><strong>Recovery code.</strong> On the sign-in page, press <strong>Forgot password?</strong> and enter your email and one of your ten recovery codes. Each code works once. Make new ones any time in <strong>Settings › Account</strong>. With <a href="/docs/security/#two-step">two-step sign-in</a> on, you also need the code from your authenticator app.</li>
+  <li><strong>Reset link from an admin.</strong> An admin opens <strong>Settings › Members</strong>, presses <strong>Reset password</strong> next to your name, and sends you the link. It works once and lasts 24 hours. With two-step sign-in on, you then sign in with the new password and your authenticator code.</li>
   <li><strong>Server command.</strong> Whoever runs a Docker or Node setup can create a reset link:
 <pre><code>docker compose exec kagaz node dist/node/server/node/cli.js reset-link someone@example.com</code></pre></li>
 </ol>
-<p>If the only admin is locked out on Docker or Node, <code>make-admin &lt;email&gt;</code> promotes another account. On Cloudflare, any other admin can send a reset link, which is a good reason to have two admins.</p>
+<p>Lost your phone and your recovery codes? An admin can turn off your two-step sign-in in <strong>Settings › Members</strong>, or the server owner can run <code>two-step-off &lt;email&gt;</code>. If the only admin is locked out on Docker or Node, <code>make-admin &lt;email&gt;</code> promotes another account. On Cloudflare, any other admin can send a reset link, which is a good reason to have two admins.</p>
 
 <h2 id="master-key">If you lose MASTER_KEY</h2>
 <p>The stored files can't be decrypted without it. Restore your latest backup on a new Kagaz with a new key. This is why both the key and backups should live somewhere other than the server.</p>

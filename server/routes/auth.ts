@@ -2,6 +2,10 @@ import { Hono, type Context } from 'hono';
 import {
   audit,
   checkOwnPassword,
+  checkSecondFactor,
+  checkTotp,
+  claimRecoveryCode,
+  limitSecondFactor,
   clearRateLimit,
   clientIp,
   createUser,
@@ -11,9 +15,11 @@ import {
   requireUser,
   startSession,
   str,
+  twoStepSecret,
   validateEmail,
   validateProof,
 } from '../auth.js';
+import { normalizeTotp, totpCode, totpStep } from '../../shared/totp.js';
 import { hashProof, normalizeRecoveryCode, sha256, verifyProof } from '../crypto.js';
 import { HttpError, newId, now, type AppEnv, type Role } from '../context.js';
 import { VAULT_KINDS, VAULT_PRESETS, vaultSettings, type VaultKind } from '../db.js';
@@ -32,6 +38,8 @@ authRoutes.get('/status', async (c) => {
     ...(await vaultSettings(c.get('svc').db)),
     user: c.get('user'),
     maxUploadBytes: c.get('svc').settings.maxUploadBytes,
+    mcpEnabled: c.get('svc').settings.mcpEnabled,
+    backupPrivateTwofa: c.get('svc').settings.backupPrivateTwofa,
   });
 });
 
@@ -119,10 +127,28 @@ authRoutes.post('/auth/login', async (c) => {
     await audit(c, 'login_failed', email);
     throw new HttpError(401, 'Wrong email or password');
   }
+  // Two-step sign-in: the password was right, now an authenticator code (or a recovery code) is needed too.
+  let usedRecoveryCode = false;
+  const secret = await twoStepSecret(svc, user.id);
+  if (secret) {
+    if (body.code == null || body.code === '') return c.json({ twoStep: true });
+    await limitSecondFactor(c, user.id);
+    const how = await checkSecondFactor(svc, user.id, secret, body.code);
+    if (!how) {
+      await audit(c, 'login_failed', email, 'wrong two-step code');
+      throw new HttpError(401, 'That code isn’t right. Check the time on your phone, or use a recovery code.');
+    }
+    usedRecoveryCode = how === 'recovery';
+  }
   await clearRateLimit(c, key);
+  if (secret) await clearRateLimit(c, `2fa:${user.id}`);
   await startSession(c, user.id);
   c.set('user', { id: user.id, email, name: '', role: 'viewer' });
-  await audit(c, 'login');
+  await audit(c, 'login', null, secret ? (usedRecoveryCode ? 'two-step: recovery code' : 'two-step: authenticator') : null);
+  if (usedRecoveryCode) {
+    const left = await svc.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM recovery_codes WHERE user_id = ? AND used_at IS NULL', [user.id]);
+    return c.json({ ok: true, codesLeft: Number(left!.n) });
+  }
   return c.json({ ok: true });
 });
 
@@ -145,9 +171,18 @@ authRoutes.post('/auth/recover', async (c) => {
     [email, await sha256(code)],
   );
   if (!row) throw new HttpError(400, 'That recovery code is not valid for this email');
+  // With two-step sign-in on, a recovery code alone can't take over the account: the authenticator code is needed too.
+  const secret = await twoStepSecret(svc, row.user_id);
+  if (secret) {
+    if (body.totp == null || body.totp === '') return c.json({ twoStep: true });
+    await limitSecondFactor(c, row.user_id);
+    if (!(await checkTotp(svc, row.user_id, secret, body.totp))) throw new HttpError(400, 'That authenticator code isn’t right');
+  }
+  // Use up the code first; only the request that claims it may change the password.
+  const passwordHash = await hashProof(proof);
+  if (!(await claimRecoveryCode(svc, row.rc_id))) throw new HttpError(400, 'That recovery code is not valid for this email');
   await svc.db.batch([
-    { sql: 'UPDATE recovery_codes SET used_at = ? WHERE id = ?', args: [now(), row.rc_id] },
-    { sql: 'UPDATE users SET password_hash = ? WHERE id = ?', args: [await hashProof(proof), row.user_id] },
+    { sql: 'UPDATE users SET password_hash = ? WHERE id = ?', args: [passwordHash, row.user_id] },
     { sql: 'DELETE FROM sessions WHERE user_id = ?', args: [row.user_id] },
   ]);
   await startSession(c, row.user_id);
@@ -202,6 +237,12 @@ authRoutes.post('/auth/reset', async (c) => {
     { sql: 'UPDATE users SET password_hash = ? WHERE id = ?', args: [await hashProof(proof), t.user_id] },
     { sql: 'DELETE FROM sessions WHERE user_id = ?', args: [t.user_id] },
   ]);
+  // With two-step sign-in on, a reset link only changes the password. It doesn't sign in or issue new
+  // recovery codes, so whoever holds the link (an admin, say) still needs the member's authenticator.
+  if (await twoStepSecret(svc, t.user_id)) {
+    await audit(c, 'password_reset_by_link', t.user_id, 'two-step sign-in still required');
+    return c.json({ recoveryCodes: null, twoStep: true });
+  }
   const codes = await issueRecoveryCodes(svc, t.user_id);
   await startSession(c, t.user_id);
   c.set('user', { id: t.user_id, email: '', name: '', role: 'viewer' });
@@ -231,6 +272,13 @@ authRoutes.post('/me/recovery-codes', async (c) => {
   const user = requireUser(c);
   const body = await c.req.json();
   await checkOwnPassword(c, user.id, body.password);
+  // With two-step sign-in on, new recovery codes also need a code: otherwise a stolen session plus the
+  // password could mint codes and use them to turn two-step sign-in off.
+  const secret = await twoStepSecret(c.get('svc'), user.id);
+  if (secret) {
+    await limitSecondFactor(c, user.id);
+    if (!(await checkSecondFactor(c.get('svc'), user.id, secret, body.code))) throw new HttpError(400, 'Enter the 6-digit code from your authenticator app, or a recovery code');
+  }
   const codes = await issueRecoveryCodes(c.get('svc'), user.id);
   await audit(c, 'recovery_codes_regenerated');
   return c.json({ recoveryCodes: codes });
@@ -247,5 +295,56 @@ authRoutes.post('/me/logout-everywhere', async (c) => {
   await c.get('svc').db.run('DELETE FROM sessions WHERE user_id = ?', [user.id]);
   await endSession(c);
   await audit(c, 'logout_everywhere');
+  return c.json({ ok: true });
+});
+
+// ---- Two-step sign-in -------------------------------------------------------------
+
+authRoutes.get('/me/two-step', async (c) => {
+  const user = requireUser(c);
+  return c.json({ enabled: !!(await twoStepSecret(c.get('svc'), user.id)) });
+});
+
+/**
+ * Turns on two-step sign-in. The browser makes the secret and shows it as a QR code; it's only
+ * saved once a code from the authenticator app proves the app has it. Other devices are signed out.
+ */
+authRoutes.post('/me/two-step', async (c) => {
+  const svc = c.get('svc');
+  const user = requireUser(c);
+  const body = await c.req.json();
+  await checkOwnPassword(c, user.id, body.password);
+  // Replacing an existing authenticator would skip proving the current one: turn it off first.
+  if (await twoStepSecret(svc, user.id)) throw new HttpError(409, 'Two-step sign-in is already on. Turn it off first to move to a new phone.');
+  const secret = String(body.secret ?? '').toUpperCase();
+  if (!/^[A-Z2-7]{32}$/.test(secret)) throw new HttpError(400, 'Invalid setup key. Please reload the page and try again.');
+  const code = normalizeTotp(body.code);
+  const current = totpStep();
+  let step: number | null = null;
+  for (const s of [current - 1, current, current + 1]) if (code && (await totpCode(secret, s)) === code) step = s;
+  if (step == null) throw new HttpError(400, 'That code isn’t right. Check the time on your phone and try the newest code.');
+  const saved = await svc.db.all('UPDATE users SET totp_secret_enc = ?, totp_last_step = ? WHERE id = ? AND totp_secret_enc IS NULL RETURNING id', [
+    await svc.vault.encryptField(secret),
+    step,
+    user.id,
+  ]);
+  if (!saved.length) throw new HttpError(409, 'Two-step sign-in is already on. Turn it off first to move to a new phone.');
+  await svc.db.run('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?', [user.id, c.get('sessionHash') ?? '']);
+  await audit(c, 'two_step_enabled');
+  return c.json({ ok: true });
+});
+
+/** Turns it off again: needs the password and an authenticator code (or a recovery code, if the phone is gone). */
+authRoutes.post('/me/two-step/off', async (c) => {
+  const svc = c.get('svc');
+  const user = requireUser(c);
+  const body = await c.req.json();
+  await checkOwnPassword(c, user.id, body.password);
+  const secret = await twoStepSecret(svc, user.id);
+  if (!secret) return c.json({ ok: true });
+  await limitSecondFactor(c, user.id);
+  if (!(await checkSecondFactor(svc, user.id, secret, body.code))) throw new HttpError(400, 'That code isn’t right');
+  await svc.db.run('UPDATE users SET totp_secret_enc = NULL, totp_last_step = NULL WHERE id = ?', [user.id]);
+  await audit(c, 'two_step_disabled');
   return c.json({ ok: true });
 });

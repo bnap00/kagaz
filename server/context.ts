@@ -16,6 +16,13 @@ export interface Settings {
   publicUrl?: string;
   secureCookies: boolean;
   maxUploadBytes: number;
+  /** MCP_ENABLED=false turns off AI-assistant access for the whole server. */
+  mcpEnabled: boolean;
+  /**
+   * BACKUP_PRIVATE_2FA=allow lets an admin choose to put other members' private 2FA codes in a backup.
+   * By default they are always left out.
+   */
+  backupPrivateTwofa: boolean;
 }
 
 export interface Services {

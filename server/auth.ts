@@ -2,6 +2,7 @@ import type { Context, MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { hashProof, isProof, normalizeRecoveryCode, randomToken, recoveryCode, sha256, verifyProof } from './crypto.js';
 import { HttpError, newId, now, type AppEnv, type Role, type Services, type User } from './context.js';
+import { normalizeTotp, totpCode, totpStep } from '../shared/totp.js';
 
 export const SESSION_COOKIE = 'kagaz_session';
 const SESSION_TTL = 30 * 24 * 3600 * 1000;
@@ -94,15 +95,17 @@ export function requireUser(c: Context<AppEnv>, minRole: Role = 'viewer'): User 
 // ---- Brute force protection (stored in the database, so it works across Worker isolates) ----
 
 export async function rateLimit(c: Context<AppEnv>, key: string, max = 10, windowMs = 15 * 60 * 1000) {
-  const db = c.get('svc').db;
   const t = now();
-  const row = await db.get<{ count: number; reset_at: number }>('SELECT count, reset_at FROM attempts WHERE key = ?', [key]);
-  if (!row || row.reset_at < t) {
-    await db.run('INSERT INTO attempts (key, count, reset_at) VALUES (?, 1, ?) ON CONFLICT(key) DO UPDATE SET count = 1, reset_at = excluded.reset_at', [key, t + windowMs]);
-    return;
-  }
-  if (row.count >= max) throw new HttpError(429, `Too many attempts. Try again in ${Math.ceil((row.reset_at - t) / 60000)} minutes.`);
-  await db.run('UPDATE attempts SET count = count + 1 WHERE key = ?', [key]);
+  // One atomic upsert counts this attempt, so parallel requests can't all slip under the limit.
+  const [row] = await c.get('svc').db.all<{ count: number; reset_at: number }>(
+    `INSERT INTO attempts (key, count, reset_at) VALUES (?, 1, ?)
+     ON CONFLICT(key) DO UPDATE SET
+       count = CASE WHEN attempts.reset_at < ? THEN 1 ELSE attempts.count + 1 END,
+       reset_at = CASE WHEN attempts.reset_at < ? THEN excluded.reset_at ELSE attempts.reset_at END
+     RETURNING count, reset_at`,
+    [key, t + windowMs, t, t],
+  );
+  if (row.count > max) throw new HttpError(429, `Too many attempts. Try again in ${Math.ceil((row.reset_at - t) / 60000)} minutes.`);
 }
 export const clearRateLimit = (c: Context<AppEnv>, key: string) => c.get('svc').db.run('DELETE FROM attempts WHERE key = ?', [key]);
 
@@ -111,6 +114,67 @@ export async function checkOwnPassword(c: Context<AppEnv>, userId: string, proof
   await rateLimit(c, `pw:${userId}`);
   const row = await c.get('svc').db.get<{ password_hash: string }>('SELECT password_hash FROM users WHERE id = ?', [userId]);
   if (!isProof(proof) || !(await verifyProof(proof, row!.password_hash))) throw new HttpError(400, 'That password is wrong');
+}
+
+// ---- Two-step sign-in (authenticator app) -------------------------------------------
+
+/** The member's authenticator secret, or null when two-step sign-in is off. */
+export async function twoStepSecret(svc: Services, userId: string): Promise<string | null> {
+  const row = await svc.db.get<{ totp_secret_enc: string | null }>('SELECT totp_secret_enc FROM users WHERE id = ?', [userId]);
+  return row?.totp_secret_enc ? svc.vault.decryptField(row.totp_secret_enc) : null;
+}
+
+/**
+ * Checks a 6-digit authenticator code, allowing one step of clock drift either way.
+ * Each code works once: the accepted step is stored and earlier steps are refused afterwards.
+ */
+export async function checkTotp(svc: Services, userId: string, secret: string, code: unknown): Promise<boolean> {
+  const c = normalizeTotp(code);
+  if (!c) return false;
+  const row = await svc.db.get<{ totp_last_step: number | null }>('SELECT totp_last_step FROM users WHERE id = ?', [userId]);
+  const last = Number(row?.totp_last_step ?? -1);
+  const current = totpStep();
+  for (const step of [current - 1, current, current + 1]) {
+    if (step <= last) continue;
+    if ((await totpCode(secret, step)) === c) {
+      // Claim the step atomically, so two requests racing with the same code can't both succeed.
+      const claimed = await svc.db.all(
+        'UPDATE users SET totp_last_step = ? WHERE id = ? AND (totp_last_step IS NULL OR totp_last_step < ?) RETURNING id',
+        [step, userId, step],
+      );
+      return claimed.length > 0;
+    }
+  }
+  return false;
+}
+
+/** Uses up one of the member's recovery codes. */
+export async function useRecoveryCode(svc: Services, userId: string, code: unknown): Promise<boolean> {
+  const normalized = normalizeRecoveryCode(String(code ?? ''));
+  if (normalized.length !== 12) return false;
+  const row = await svc.db.get<{ id: string }>('SELECT id FROM recovery_codes WHERE user_id = ? AND code_hash = ? AND used_at IS NULL', [
+    userId,
+    await sha256(normalized),
+  ]);
+  if (!row) return false;
+  return claimRecoveryCode(svc, row.id);
+}
+
+/** Marks a recovery code used. False if another request used it first. */
+export async function claimRecoveryCode(svc: Services, id: string): Promise<boolean> {
+  return (await svc.db.all('UPDATE recovery_codes SET used_at = ? WHERE id = ? AND used_at IS NULL RETURNING id', [now(), id])).length > 0;
+}
+
+/**
+ * Per-account limit on second-factor guesses, shared by sign-in, password recovery and the
+ * account settings that take a code. IP-independent, so changing address doesn't buy more tries.
+ */
+export const limitSecondFactor = (c: Context<AppEnv>, userId: string) => rateLimit(c, `2fa:${userId}`, 10);
+
+/** Second step of signing in: an authenticator code, or a recovery code when the phone is lost. */
+export async function checkSecondFactor(svc: Services, userId: string, secret: string, code: unknown): Promise<'totp' | 'recovery' | null> {
+  if (normalizeTotp(code)) return (await checkTotp(svc, userId, secret, code)) ? 'totp' : null;
+  return (await useRecoveryCode(svc, userId, code)) ? 'recovery' : null;
 }
 
 // ---- Validation helpers ----------------------------------------------------------

@@ -7,6 +7,8 @@ import { formatTime } from '../lib/format';
 import type { DocType, Person, Role } from '../types';
 import { downloadBackup } from '../lib/backup';
 import { loginProof, passwordProblem } from '../../../shared/passwords';
+import { newTotpSecret, totpUri } from '../../../shared/totp';
+import { QrCode } from '../components/QrCode';
 
 export function Settings({ tab }: { tab: string }) {
   const cat = useCatalog();
@@ -44,6 +46,8 @@ export function Settings({ tab }: { tab: string }) {
 function Account() {
   const cat = useCatalog();
   const codes = useLoad(() => api<{ remaining: number }>('/me/recovery-codes'));
+  const twoStep = useLoad(() => api<{ enabled: boolean }>('/me/two-step'));
+  const [regenCode, setRegenCode] = useState('');
   const [pw, setPw] = useState({ currentPassword: '', newPassword: '' });
   const [regen, setRegen] = useState(false);
   const [regenPassword, setRegenPassword] = useState('');
@@ -57,8 +61,9 @@ function Account() {
     toast('Password changed. Other devices were signed out.');
   });
   const [makeCodes, making] = useAction(async () => {
-    setNewCodes((await api('/me/recovery-codes', { method: 'POST', body: { password: await loginProof(cat.user.email, regenPassword) } })).recoveryCodes);
+    setNewCodes((await api('/me/recovery-codes', { method: 'POST', body: { password: await loginProof(cat.user.email, regenPassword), code: regenCode } })).recoveryCodes);
     setRegenPassword('');
+    setRegenCode('');
     codes.reload();
   });
   const [logout] = useAction(async () => {
@@ -103,7 +108,9 @@ function Account() {
         <button className="btn" onClick={() => setRegen(true)}><Icon name="shield" /> Make new codes</button>
       </section>
 
-      <AiAssistants />
+      <TwoStep state={twoStep} />
+
+      {cat.mcpEnabled && <AiAssistants />}
 
       <section className="panel">
         <div className="panel-head"><h2>Devices</h2></div>
@@ -119,12 +126,93 @@ function Account() {
             <form className="stack" onSubmit={(e) => (e.preventDefault(), makeCodes())}>
               <p className="muted">Your old codes stop working once new ones are made.</p>
               <Field label="Confirm with your password"><input type="password" value={regenPassword} onChange={(e) => setRegenPassword(e.target.value)} autoComplete="current-password" autoFocus required /></Field>
+              {twoStep.data?.enabled && (
+                <Field label="6-digit code or a recovery code">
+                  <input type="text" value={regenCode} onChange={(e) => setRegenCode(e.target.value)} autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} required />
+                </Field>
+              )}
               <div className="row end"><button className="btn primary" disabled={making}>Make new codes</button></div>
             </form>
           )}
         </Overlay>
       )}
     </>
+  );
+}
+
+// ---- Two-step sign-in -----------------------------------------------------------------------
+
+function TwoStep({ state }: { state: { data?: { enabled: boolean } | null; reload: () => void } }) {
+  const cat = useCatalog();
+  const [mode, setMode] = useState<null | 'on' | 'off'>(null);
+  const [secret, setSecret] = useState('');
+  const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
+  const close = () => (setMode(null), setCode(''), setPassword(''));
+  const start = () => (setSecret(newTotpSecret()), setMode('on'));
+  const [turnOn, turningOn] = useAction(async () => {
+    await api('/me/two-step', { method: 'POST', body: { secret, code, password: await loginProof(cat.user.email, password) } });
+    close();
+    state.reload();
+    toast('Two-step sign-in is on. Other devices were signed out.');
+  });
+  const [turnOff, turningOff] = useAction(async () => {
+    await api('/me/two-step/off', { method: 'POST', body: { code, password: await loginProof(cat.user.email, password) } });
+    close();
+    state.reload();
+    toast('Two-step sign-in is off');
+  });
+  const on = !!state.data?.enabled;
+  return (
+    <section className="panel">
+      <div className="panel-head">
+        <h2>Two-step sign-in</h2>
+        {state.data && <span className={`status ${on ? 'ok' : 'neutral'}`}>{on ? 'On' : 'Off'}</span>}
+      </div>
+      <p className="muted" style={{ marginBottom: 14 }}>
+        {on
+          ? 'Signing in needs your password and a 6-digit code from your authenticator app. Lost the phone? A recovery code works instead of the 6-digit code.'
+          : 'Ask for a 6-digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, 2FAS, Aegis, Ente Auth, 1Password…) as well as your password. Someone who learns your password still can’t get in.'}
+      </p>
+      {state.data && (
+        <button className={`btn ${on ? '' : 'primary'}`} onClick={on ? () => setMode('off') : start}>
+          <Icon name="shield" /> {on ? 'Turn off' : 'Turn on'}
+        </button>
+      )}
+      {mode === 'on' && (
+        <Overlay title="Turn on two-step sign-in" onClose={() => !turningOn && close()}>
+          <form className="stack" onSubmit={(e) => (e.preventDefault(), turnOn())}>
+            <p className="muted">1. Scan this with your authenticator app, or type the setup key into it.</p>
+            <div className="row" style={{ justifyContent: 'center' }}>
+              <QrCode text={totpUri(secret, cat.user.email, cat.vaultName || 'Kagaz')} label="QR code for your authenticator app" />
+            </div>
+            <div className="linkbox">{secret.match(/.{1,4}/g)!.join(' ')}</div>
+            <p className="muted">2. Enter the 6-digit code it shows, and your password.</p>
+            <Field label="6-digit code">
+              <input type="text" value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" required autoFocus />
+            </Field>
+            <Field label="Your password">
+              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+            </Field>
+            <p className="fine">Keep your recovery codes: they get you in if you lose the phone. Other devices will be signed out.</p>
+            <div className="row end"><button className="btn primary" disabled={turningOn}>Turn on</button></div>
+          </form>
+        </Overlay>
+      )}
+      {mode === 'off' && (
+        <Overlay title="Turn off two-step sign-in" onClose={close}>
+          <form className="stack" onSubmit={(e) => (e.preventDefault(), turnOff())}>
+            <Field label="6-digit code or a recovery code">
+              <input type="text" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} required autoFocus />
+            </Field>
+            <Field label="Your password">
+              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+            </Field>
+            <div className="row end"><button className="btn danger" disabled={turningOff}>Turn off</button></div>
+          </form>
+        </Overlay>
+      )}
+    </section>
   );
 }
 
@@ -378,7 +466,7 @@ function TypeForm({ type, onClose }: { type: Partial<DocType>; onClose: () => vo
 
 // ---- Members ------------------------------------------------------------------------------
 
-interface Member { id: string; email: string; name: string; role: Role; disabled: number; last_login: number | null; codes_left: number }
+interface Member { id: string; email: string; name: string; role: Role; disabled: number; last_login: number | null; codes_left: number; two_step: number }
 
 function Members() {
   const cat = useCatalog();
@@ -395,6 +483,15 @@ function Members() {
   });
   const [update] = useAction(async (m: Member, patch: Partial<{ role: Role; disabled: boolean }>) => {
     await api(`/users/${m.id}`, { method: 'PATCH', body: patch });
+    users.reload();
+  });
+  const [twoStepOff, setTwoStepOff] = useState<Member | null>(null);
+  const [adminPassword, setAdminPassword] = useState('');
+  const [turnOffTwoStep, turningOff] = useAction(async () => {
+    await api(`/users/${twoStepOff!.id}/two-step/off`, { method: 'POST', body: { password: await loginProof(cat.user.email, adminPassword) } });
+    toast(`Two-step sign-in is off for ${twoStepOff!.name}`);
+    setTwoStepOff(null);
+    setAdminPassword('');
     users.reload();
   });
   const [remove] = useAction(async (m: Member) => {
@@ -425,7 +522,12 @@ function Members() {
                 <div className="who">
                   <strong>{m.name}{m.id === cat.user.id && <span className="fine"> (you)</span>}</strong>
                   <span className="fine">{m.email}{m.last_login ? `, last sign-in ${formatTime(m.last_login)}` : ''}</span>
-                  {!!m.disabled && <div><span className="status bad">Disabled</span></div>}
+                  {(!!m.disabled || !!m.two_step) && (
+                    <div className="row" style={{ gap: 4 }}>
+                      {!!m.disabled && <span className="status bad">Disabled</span>}
+                      {!!m.two_step && <span className="status ok">Two-step on</span>}
+                    </div>
+                  )}
                 </div>
                 {m.id !== cat.user.id && (
                   <div className="row" style={{ gap: 4 }}>
@@ -435,6 +537,7 @@ function Members() {
                       <option value="viewer">Viewer</option>
                     </select>
                     <button className="btn small ghost" onClick={() => resetLink(m)}>Reset password</button>
+                    {!!m.two_step && <button className="btn small ghost" onClick={() => setTwoStepOff(m)}>Turn off two-step</button>}
                     <button className="btn small ghost" onClick={() => update(m, { disabled: !m.disabled })}>{m.disabled ? 'Enable' : 'Disable'}</button>
                     <button className="icon-btn" onClick={() => remove(m)} aria-label={`Remove ${m.name}`}><Icon name="trash" /></button>
                   </div>
@@ -444,6 +547,15 @@ function Members() {
           </div>
         )}
       </section>
+      {twoStepOff && (
+        <Overlay title={`Turn off two-step sign-in for ${twoStepOff.name}`} onClose={() => (setTwoStepOff(null), setAdminPassword(''))}>
+          <form className="stack" onSubmit={(e) => (e.preventDefault(), turnOffTwoStep())}>
+            <p className="muted">Only for someone who lost both their phone and their recovery codes. They’ll sign in with just their password until they turn it on again. This is recorded in the activity log.</p>
+            <Field label="Your password"><input type="password" value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} autoComplete="current-password" required autoFocus /></Field>
+            <div className="row end"><button className="btn danger" disabled={turningOff}>Turn off</button></div>
+          </form>
+        </Overlay>
+      )}
       {link && (
         <Overlay title={link.title} onClose={() => setLink(null)}>
           <div className="stack">
@@ -463,6 +575,9 @@ function Members() {
 // ---- Backup ---------------------------------------------------------------------------------
 
 function Backup() {
+  const cat = useCatalog();
+  const [password, setPassword] = useState('');
+  const [includePrivate, setIncludePrivate] = useState(false);
   const [passphrase, setPassphrase] = useState('');
   const [confirmPass, setConfirmPass] = useState('');
   const [progress, setProgress] = useState('');
@@ -470,10 +585,12 @@ function Backup() {
     if (passphrase.length < 12) throw new Error('Use a passphrase of at least 12 characters');
     if (passphrase !== confirmPass) throw new Error('The two passphrases don’t match');
     try {
-      await downloadBackup(passphrase, setProgress);
+      await downloadBackup(await loginProof(cat.user.email, password), passphrase, includePrivate, setProgress);
     } finally {
       setProgress('');
     }
+    setPassword('');
+    setIncludePrivate(false);
     setPassphrase('');
     setConfirmPass('');
     toast('Backup downloaded');
@@ -485,17 +602,30 @@ function Backup() {
         <p className="muted" style={{ marginBottom: 16 }}>
           One encrypted file with every document, version, person and account. It’s put together and encrypted on this device. Keep it on a USB drive or in your own cloud storage. It can be restored onto any new Kagaz server, or opened without Kagaz using the passphrase.
         </p>
+        <p className="muted" style={{ marginBottom: 16 }}>
+          2FA backup codes shared with admins, and your own, are included. Other members’ private 2FA codes are left out
+          {cat.backupPrivateTwofa ? ' unless you tick the box below' : ''}, so they should keep their own printed copy.
+        </p>
         <form className="stack" onSubmit={(e) => (e.preventDefault(), run())}>
+          <Field label="Your password">
+            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+          </Field>
           <Field label="Backup passphrase" hint="At least 12 characters. Write it down: without it the backup can’t be opened.">
             <input type="password" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} autoComplete="new-password" minLength={12} required />
           </Field>
           <Field label="Repeat passphrase"><input type="password" value={confirmPass} onChange={(e) => setConfirmPass(e.target.value)} autoComplete="new-password" required /></Field>
+          {cat.backupPrivateTwofa && (
+            <label className="row" style={{ gap: 8 }}>
+              <input type="checkbox" checked={includePrivate} onChange={(e) => setIncludePrivate(e.target.checked)} style={{ width: 'auto' }} />
+              <span>Include other members’ private 2FA codes (recorded in the activity log)</span>
+            </label>
+          )}
           <div className="row end"><button className="btn primary" disabled={busy}><Icon name="download" /> {busy ? progress || 'Preparing…' : 'Download backup'}</button></div>
         </form>
       </section>
       <section className="panel">
         <div className="panel-head"><h2>Restoring</h2></div>
-        <p className="muted">Start a fresh Kagaz server and choose “Restore from a backup” on its first screen. Everyone keeps their password and recovery codes.</p>
+        <p className="muted">Start a fresh Kagaz server and choose “Restore from a backup” on its first screen. Everyone keeps their password, recovery codes and two-step sign-in.</p>
       </section>
     </>
   );
@@ -510,7 +640,8 @@ const ACTIONS: Record<string, string> = {
   user_updated: 'Changed a member', user_removed: 'Removed a member', reset_link_created: 'Created a reset link', password_reset_by_link: 'Reset password by link',
   recovery_code_used: 'Used a recovery code', recovery_codes_regenerated: 'Made new recovery codes', password_changed: 'Changed password',
   backup_export: 'Downloaded a backup', backup_restore: 'Restored a backup', pdf_password_viewed: 'Viewed a PDF password', person_created: 'Added a person',
-  person_deleted: 'Removed a person', logout_everywhere: 'Signed out everywhere',
+  person_deleted: 'Removed a person', logout_everywhere: 'Signed out everywhere', two_step_enabled: 'Turned on two-step sign-in',
+  two_step_disabled: 'Turned off two-step sign-in', two_step_reset_by_admin: 'Turned off a member’s two-step sign-in',
 };
 
 function Activity() {
@@ -524,7 +655,7 @@ function Activity() {
           <div className="list-row" key={r.id}>
             <span>
               <strong>{r.user_name ?? (r.action === 'login_failed' ? r.target : 'Someone')}</strong> {(ACTIONS[r.action] ?? r.action).toLowerCase()}
-              {r.action === 'print' && r.detail ? <span className="muted">: {r.detail}</span> : null}
+              {(r.action === 'print' || r.action === 'backup_export') && r.detail ? <span className="muted">: {r.detail}</span> : null}
             </span>
             <time dateTime={new Date(r.at).toISOString()}>{formatTime(r.at)}</time>
           </div>

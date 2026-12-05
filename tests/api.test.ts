@@ -13,12 +13,13 @@ import { loginProof } from '../shared/passwords.js';
 import { buildPrintPdf, type PrintItem } from '../shared/print.js';
 import { packBackup, unpackBackup } from '../shared/backupFormat.js';
 import { normalizeSetupKey, parseBackupCodes } from '../shared/twofa.js';
+import { base32Encode, newTotpSecret, totpCode, totpStep } from '../shared/totp.js';
 
 const P = loginProof; // the browser stretches passwords before sending them
 
-async function makeInstance() {
+async function makeInstance(env: Record<string, string> = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), 'kagaz-test-'));
-  const cfg = loadConfig({ DATA_DIR: dir, WEB_DIR: path.join(dir, 'none') } as NodeJS.ProcessEnv);
+  const cfg = loadConfig({ DATA_DIR: dir, WEB_DIR: path.join(dir, 'none'), ...env } as NodeJS.ProcessEnv);
   const svc = await createNodeServices(cfg);
   const app = createApi(() => svc);
   let cookie = '';
@@ -191,7 +192,13 @@ test('full flow: setup, documents, versions, locked PDFs, print, recovery, invit
   // Backup (built in the browser): manifest + file bytes, zipped and encrypted with the passphrase
   a.setCookie(adminCookie);
   await a.json('POST', '/api/twofa', { service: 'Google', account: 'asha@gmail.com', codes: ['1111 2222', '3333 4444'], visibility: 'private' });
-  const manifest = await a.json('GET', '/api/backup/manifest');
+  // It contains every member's 2FA codes, so the admin must enter their password again.
+  assert.equal((await a.call('GET', '/api/backup/manifest')).status, 404);
+  assert.equal((await a.call('POST', '/api/backup/manifest', {})).status, 400);
+  assert.equal((await a.call('POST', '/api/backup/manifest', { password: await P('asha@example.com', 'wrong password!!') })).status, 400);
+  const manifest = await a.json('POST', '/api/backup/manifest', { password: await P('asha@example.com', 'correct horse battery') });
+  const exported = (await a.json('GET', '/api/audit')).find((r: any) => r.action === 'backup_export');
+  assert.match(exported.detail, /1 2FA entries/);
   assert.equal(manifest.twofa[0].codes[1].code, '3333 4444');
   assert.equal(manifest.documents.find((d: any) => d.id === docId).number, '1234 5678 9012');
   const blobs = new Map<string, Uint8Array>();
@@ -414,4 +421,148 @@ test('backup code parser', () => {
   assert.deepEqual(parseBackupCodes('a1b2c-3d4e5\nf6g7h-8i9j0\n\nSave these codes!'), ['a1b2c-3d4e5', 'f6g7h-8i9j0']);
   assert.deepEqual(parseBackupCodes('Google Account\nname@gmail.com\n12345678, 23456789'), ['12345678', '23456789']);
   assert.equal(normalizeSetupKey('otpauth://totp/Acme:me?secret=jbswy3dpehpk3pxp&issuer=Acme'), 'JBSWY3DPEHPK3PXP');
+});
+
+test('TOTP matches the RFC 6238 test vector', async () => {
+  const secret = base32Encode(new TextEncoder().encode('12345678901234567890'));
+  assert.equal(await totpCode(secret, Math.floor(59 / 30)), '287082');
+  assert.equal(await totpCode(secret, Math.floor(1111111109 / 30)), '081804');
+});
+
+test('two-step sign-in: authenticator codes, recovery codes, reset links and admin turn-off', async () => {
+  const a = await makeInstance();
+  const pw = await P('asha@example.com', 'correct horse battery');
+  const setup = await a.json('POST', '/api/setup', { vaultName: 'F', name: 'Asha', email: 'asha@example.com', password: pw });
+  const adminCookie = a.getCookie();
+  assert.equal((await a.json('GET', '/api/me/two-step')).enabled, false);
+
+  // Turning it on needs the password and a working code for the new secret
+  const secret = newTotpSecret();
+  const step = totpStep();
+  assert.equal((await a.call('POST', '/api/me/two-step', { secret, code: '000000', password: pw })).status, 400);
+  assert.equal((await a.call('POST', '/api/me/two-step', { secret, code: await totpCode(secret, step), password: await P('asha@example.com', 'wrong password!!') })).status, 400);
+  await a.json('POST', '/api/me/two-step', { secret, code: await totpCode(secret, step), password: pw });
+  assert.equal((await a.json('GET', '/api/me/two-step')).enabled, true);
+  // A session plus the password can't swap in another authenticator or mint recovery codes without a code
+  const other = newTotpSecret();
+  assert.equal((await a.call('POST', '/api/me/two-step', { secret: other, code: await totpCode(other, step), password: pw })).status, 409);
+  assert.equal((await a.call('POST', '/api/me/recovery-codes', { password: pw })).status, 400);
+
+  // Password alone no longer signs in
+  a.setCookie('');
+  assert.deepEqual(await a.json('POST', '/api/auth/login', { email: 'asha@example.com', password: pw }), { twoStep: true });
+  assert.equal((await a.call('GET', '/api/people')).status, 401);
+  assert.equal((await a.call('POST', '/api/auth/login', { email: 'asha@example.com', password: pw, code: '123456' })).status, 401);
+  // The code used to turn it on can't be replayed; the next one works once
+  assert.equal((await a.call('POST', '/api/auth/login', { email: 'asha@example.com', password: pw, code: await totpCode(secret, step) })).status, 401);
+  const next = await totpCode(secret, step + 1);
+  await a.json('POST', '/api/auth/login', { email: 'asha@example.com', password: pw, code: next });
+  a.setCookie('');
+  assert.equal((await a.call('POST', '/api/auth/login', { email: 'asha@example.com', password: pw, code: next })).status, 401);
+
+  // A recovery code works instead of the phone, once
+  const [rc1, rc2] = setup.recoveryCodes;
+  assert.equal((await a.json('POST', '/api/auth/login', { email: 'asha@example.com', password: pw, code: rc1 })).codesLeft, 9);
+  a.setCookie('');
+  assert.equal((await a.call('POST', '/api/auth/login', { email: 'asha@example.com', password: pw, code: rc1 })).status, 401);
+
+  // Forgot password: a recovery code alone isn't enough, the authenticator code is needed too
+  const newPw = await P('asha@example.com', 'a brand new passphrase');
+  assert.deepEqual(await a.json('POST', '/api/auth/recover', { email: 'asha@example.com', code: rc2, newPassword: newPw }), { twoStep: true });
+  assert.equal((await a.call('POST', '/api/auth/login', { email: 'asha@example.com', password: newPw, code: rc2 })).status, 401); // password unchanged
+  const fresh = (await a.json('POST', '/api/auth/login', { email: 'asha@example.com', password: pw, code: rc2 })).codesLeft;
+  assert.equal(fresh, 8); // rc2 was not used up by the half-finished recovery
+  a.setCookie(adminCookie);
+
+  // An admin's reset link changes the password but doesn't sign in or hand out new recovery codes
+  const { url } = await a.json('POST', '/api/invites', { role: 'admin' });
+  a.setCookie('');
+  const ravi = await a.json('POST', '/api/auth/accept-invite', { token: url.split('/invite/')[1], name: 'Ravi', email: 'ravi@example.com', password: await P('ravi@example.com', 'ravi long password') });
+  const raviCookie = a.getCookie();
+  const raviSecret = newTotpSecret();
+  await a.json('POST', '/api/me/two-step', { secret: raviSecret, code: await totpCode(raviSecret, totpStep()), password: await P('ravi@example.com', 'ravi long password') });
+  a.setCookie(adminCookie);
+  const ra = (await a.json('GET', '/api/users')).find((u: any) => u.email === 'ravi@example.com');
+  assert.equal(ra.two_step, 1);
+  const reset = await a.json('POST', `/api/users/${ra.id}/reset-link`);
+  a.setCookie('');
+  const raviPw = await P('ravi@example.com', 'admin picked this one');
+  assert.deepEqual(await a.json('POST', '/api/auth/reset', { token: reset.url.split('/reset/')[1], password: raviPw }), { recoveryCodes: null, twoStep: true });
+  assert.equal(a.getCookie(), '');
+  assert.deepEqual(await a.json('POST', '/api/auth/login', { email: 'ravi@example.com', password: raviPw }), { twoStep: true });
+  assert.equal((await a.call('POST', '/api/auth/login', { email: 'ravi@example.com', password: raviPw, code: ravi.recoveryCodes[0] })).status, 200);
+  void raviCookie;
+
+  // Admin turn-off needs the admin's password, is logged, and can't be used on yourself
+  a.setCookie(adminCookie);
+  const me = (await a.json('GET', '/api/users')).find((u: any) => u.email === 'asha@example.com');
+  assert.equal((await a.call('POST', `/api/users/${me.id}/two-step/off`, { password: pw })).status, 400);
+  assert.equal((await a.call('POST', `/api/users/${ra.id}/two-step/off`, { password: raviPw })).status, 400);
+  await a.json('POST', `/api/users/${ra.id}/two-step/off`, { password: pw });
+  a.setCookie('');
+  assert.deepEqual(await a.json('POST', '/api/auth/login', { email: 'ravi@example.com', password: raviPw }), { ok: true });
+  a.setCookie(adminCookie);
+  assert.ok((await a.json('GET', '/api/audit')).some((r: any) => r.action === 'two_step_reset_by_admin'));
+
+  // Turning your own off needs the password and a code
+  assert.equal((await a.call('POST', '/api/me/two-step/off', { password: pw, code: '111111' })).status, 400);
+  await a.json('POST', '/api/me/two-step/off', { password: pw, code: setup.recoveryCodes[2] });
+  assert.equal((await a.json('GET', '/api/me/two-step')).enabled, false);
+});
+
+test('backups leave out other members’ private 2FA codes unless the server allows them', async () => {
+  for (const allow of [false, true]) {
+    const a = await makeInstance(allow ? { BACKUP_PRIVATE_2FA: 'allow' } : {});
+    const pw = await P('asha@example.com', 'correct horse battery');
+    await a.json('POST', '/api/setup', { vaultName: 'F', name: 'Asha', email: 'asha@example.com', password: pw });
+    const adminCookie = a.getCookie();
+    assert.equal((await a.json('GET', '/api/status')).backupPrivateTwofa, allow);
+    await a.json('POST', '/api/twofa', { service: 'Mine', codes: ['1111 2222'] });
+    const { url } = await a.json('POST', '/api/invites', { role: 'editor' });
+    a.setCookie('');
+    await a.json('POST', '/api/auth/accept-invite', { token: url.split('/invite/')[1], name: 'Meera', email: 'meera@example.com', password: await P('meera@example.com', 'meera long password') });
+    await a.json('POST', '/api/twofa', { service: 'Meera private', codes: ['3333 4444'] });
+    await a.json('POST', '/api/twofa', { service: 'Meera shared', codes: ['5555 6666'], visibility: 'admins' });
+    a.setCookie(adminCookie);
+
+    const plain = await a.json('POST', '/api/backup/manifest', { password: pw });
+    assert.deepEqual(plain.twofa.map((t: any) => t.service).sort(), ['Meera shared', 'Mine']);
+    assert.equal(plain.twofaLeftOut, 1);
+    const withPrivate = await a.call('POST', '/api/backup/manifest', { password: pw, includePrivateTwofa: true });
+    if (!allow) assert.equal(withPrivate.status, 403);
+    else assert.equal((await withPrivate.json()).twofa.length, 3);
+    const log = (await a.json('GET', '/api/audit')).filter((r: any) => r.action === 'backup_export'); // newest first
+    assert.match(log.at(-1).detail, /1 private entries of other members left out/);
+    if (allow) assert.match(log[0].detail, /3 2FA entries \(1 private to other members\)/);
+    else assert.equal(log.length, 1);
+  }
+});
+
+test('MCP_ENABLED=false turns off AI-assistant access', async () => {
+  const a = await makeInstance({ MCP_ENABLED: 'false' });
+  await a.json('POST', '/api/setup', { vaultName: 'F', name: 'A', email: 'a@example.com', password: await P('a@example.com', 'long enough pw') });
+  assert.equal((await a.json('GET', '/api/status')).mcpEnabled, false);
+  assert.equal((await a.call('POST', '/api/me/api-keys', { name: 'Claude' })).status, 403);
+  const res = await a.app.request('http://localhost/api/mcp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  assert.equal(res.status, 404);
+});
+
+test('second-factor guesses are limited per account, whatever the IP', async () => {
+  const a = await makeInstance();
+  const pw = await P('a@example.com', 'long enough pw');
+  await a.json('POST', '/api/setup', { vaultName: 'F', name: 'A', email: 'a@example.com', password: pw });
+  const secret = newTotpSecret();
+  await a.json('POST', '/api/me/two-step', { secret, code: await totpCode(secret, totpStep()), password: pw });
+  a.setCookie('');
+  const login = (ip: string, code: string) =>
+    a.app.request('http://localhost/api/auth/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-kagaz': '1', 'x-forwarded-for': ip },
+      body: JSON.stringify({ email: 'a@example.com', password: pw, code }),
+    });
+  // Exactly 10 guesses get checked, even sent all at once (the limiter counts with one atomic upsert).
+  const statuses = (await Promise.all(Array.from({ length: 20 }, (_, i) => login(`10.0.0.${i}`, '000000')))).map((r) => r.status);
+  assert.equal(statuses.filter((s) => s === 401).length, 10);
+  assert.equal(statuses.filter((s) => s === 429).length, 10);
+  assert.equal((await login('10.0.1.1', await totpCode(secret, totpStep() + 1))).status, 429);
 });

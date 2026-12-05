@@ -133,6 +133,7 @@
           <ul class="prompts points">
             <li>Private to you, or shared with admins so the family or business can still get in.</li>
             <li>Hidden until you enter your password again, and never shown to AI assistants.</li>
+            <li>Optional two-step sign-in with any authenticator app, so a password alone can't open them.</li>
             <li>Paste them as they come, print one sheet, and cross codes off as you use them.</li>
           </ul>
           <a class="btn btn-secondary" href="/docs/2fa-codes/">How 2FA codes work <svg class="icon"><use href="/assets/icons.svg#arrow-right" /></svg></a>
@@ -167,13 +168,13 @@
       <div class="wrap trust">
         <div class="intro reveal">
           <h2>Secure by default. Never locked out.</h2>
-          <p>Every file is encrypted with its own key before it is stored, and sign-in passwords are stretched in your browser. But a forgotten password is an emergency, not a lesson, so there are three ways back in.</p>
+          <p>Every file is encrypted with its own key before it is stored, sign-in passwords are stretched in your browser, and two-step sign-in with an authenticator app is one switch away. But a forgotten password is an emergency, not a lesson, so there are three ways back in.</p>
           <a class="btn btn-secondary" href="/docs/security/">How security works</a>
         </div>
         <div class="ladder">
           <div class="rung reveal"><span class="badge"><svg class="icon"><use href="/assets/icons.svg#key" /></svg></span><div><h3>Recovery codes</h3><p>Ten one-time codes for each person. Print them and keep them with the physical papers.</p></div></div>
           <div class="rung reveal" style="--i: 1"><span class="badge"><svg class="icon"><use href="/assets/icons.svg#user-plus" /></svg></span><div><h3>Reset link from an admin</h3><p>Another admin can send you a one-time link from Settings.</p></div></div>
-          <div class="rung reveal" style="--i: 2"><span class="badge"><svg class="icon"><use href="/assets/icons.svg#terminal-window" /></svg></span><div><h3>One command on the server</h3><p>Whoever hosts Kagaz can make a reset link from the command line.</p></div></div>
+          <div class="rung reveal" style="--i: 2"><span class="badge"><svg class="icon"><use href="/assets/icons.svg#terminal-window" /></svg></span><div><h3>One command on the server</h3><p>On Docker or Node, whoever hosts Kagaz can make a reset link from the command line.</p></div></div>
           <p class="ladder-label reveal" style="--i: 3">Plus passphrase-encrypted backups you can restore anywhere, or open with no Kagaz at all.</p>
         </div>
       </div>
@@ -247,11 +248,11 @@
         <div class="faq-list">
           <details><summary>Does it cost anything?<svg class="icon"><use href="/assets/icons.svg#plus" /></svg></summary><p>No. Kagaz is MIT licensed, and a household or small-business vault fits comfortably in Cloudflare's free plan or on a computer you already own. Free tiers change, so check the current limits of whichever host you pick.</p></details>
           <details><summary>Is it only for families?<svg class="icon"><use href="/assets/icons.svg#plus" /></svg></summary><p>No. The setup wizard asks whether it's for a household, a small business or just you, and starts with matching categories: GST and Udyam registrations, trade and FSSAI licences, partners' KYC and business bills for a business. People can be family members, partners or staff, and you can rename or add anything later.</p></details>
-          <details><summary>Why keep 2FA backup codes here and not in my password manager?<svg class="icon"><use href="/assets/icons.svg#plus" /></svg></summary><p>Because the codes exist for the day something else fails. If they sit in the same password manager or cloud drive as the password, one breach or one lockout takes both. In Kagaz they're a separate system with its own sign-in, private to you, hidden until you re-enter your password, and printable for the paper file.</p></details>
+          <details><summary>Why keep 2FA backup codes here and not in my password manager?<svg class="icon"><use href="/assets/icons.svg#plus" /></svg></summary><p>Keep them in your password manager too, if you like. Kagaz is a second, separate place for them. The codes exist for the day something else fails, so they're safest somewhere one breach or one lockout can't reach along with your password. In Kagaz they have their own sign-in, with optional two-step sign-in, stay private to you, are hidden until you re-enter your password, and print for the paper file.</p></details>
           <details><summary>Can my parents use it on their phones?<svg class="icon"><use href="/assets/icons.svg#plus" /></svg></summary><p>Yes. It is a web app that works in any phone browser, with large tap targets and a bottom tab bar. They can take photos of documents with the camera and print through AirPrint or Android's print service.</p></details>
           <details><summary>How do I print to a USB printer from my phone?<svg class="icon"><use href="/assets/icons.svg#plus" /></svg></summary><p>Kagaz builds a PDF and hands it to your device's print system, so any printer your phone or computer can already reach will work. For a USB-only printer, print from the computer it is plugged into, or share it on your network from that computer.</p></details>
-          <details><summary>What if someone forgets their password?<svg class="icon"><use href="/assets/icons.svg#plus" /></svg></summary><p>Use a recovery code, ask an admin for a reset link, or have whoever runs the server create one. Passwords only protect sign-in, they don't encrypt the files, which is why they can be reset safely.</p></details>
-          <details><summary>Is it end-to-end encrypted?<svg class="icon"><use href="/assets/icons.svg#plus" /></svg></summary><p>No, on purpose. Files are encrypted at rest with a master key held by your server, so a leaked bucket or disk is useless, but the server itself can read documents. That trade-off is what allows password resets and sharing with everyone you invite. Host it somewhere you trust.</p></details>
+          <details><summary>What if someone forgets their password?<svg class="icon"><use href="/assets/icons.svg#plus" /></svg></summary><p>Use a recovery code, ask an admin for a reset link, or on Docker or Node, have whoever runs the server create one. Passwords only protect sign-in, they don't encrypt the files, which is why they can be reset safely. With two-step sign-in on, a reset alone doesn't get anyone in. Resetting with a recovery code also needs your authenticator app, and after an admin's reset link you sign in with your authenticator app or, if the phone is gone, a recovery code.</p></details>
+          <details><summary>Is it end-to-end encrypted?<svg class="icon"><use href="/assets/icons.svg#plus" /></svg></summary><p>No, on purpose. Files are encrypted at rest with a master key held by your server, so a leaked bucket or disk is useless, but the server itself can read documents. That trade-off is what allows password resets and sharing with everyone you invite. Host it somewhere you trust. An optional end-to-end encrypted vault for 2FA codes is possible, and we'll build it if people want it: <a href="https://github.com/bnap00/kagaz/issues">ask on GitHub</a>.</p></details>
           <details><summary>Has the security been audited?<svg class="icon"><use href="/assets/icons.svg#plus" /></svg></summary><p>Not yet. Kagaz is young (version 0.x) and has not had an independent security review. The design is documented openly in the security guide, and reports are welcome through a private GitHub security advisory.</p></details>
         </div>
       </div>

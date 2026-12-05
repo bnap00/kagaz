@@ -15,9 +15,11 @@ npm run dev:worker   # Cloudflare version locally
 ## Layout
 
 ```
-shared/            runs in browser, Node and Workers: password stretching, print layout (pdf-lib), backup format
+shared/            runs in browser, Node and Workers: password stretching, print layout (pdf-lib), backup format, TOTP, 2FA code parsing
 server/            Hono API, runtime neutral (WebCrypto only; no Node built-ins)
-  routes/          auth & account, admin (members, backup manifest, audit), library (people, documents, files)
+  routes/          auth & account (incl. two-step sign-in), admin (members, backup manifest, audit), library (people, documents, files), twofa (2FA backup codes)
+  mcp.ts           MCP endpoint for AI assistants, and their API keys
+  backup.ts        backup manifest and restore
   crypto.ts        login-proof hashing, envelope encryption
   db.ts            Db interface + append-only migrations
   node/            Node entry: libSQL (SQLite/Turso), disk or S3 storage, static files, CLI
